@@ -2,1758 +2,2272 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>バーティカル手帳 | タイムブロッキング＆予定管理</title>
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Lucide Icons CDN -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Google Fonts: Inter & Noto Sans JP -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'Noto Sans JP', 'sans-serif'],
-          },
-        },
-      },
-    };
-  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="バーティカル手帳" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234f46e5'/%3E%3Crect x='22' y='20' width='16' height='60' rx='8' fill='%23c7d2fe'/%3E%3Crect x='46' y='28' width='32' height='18' rx='6' fill='%23ffffff'/%3E%3Crect x='46' y='54' width='32' height='26' rx='6' fill='%23a5b4fc'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234f46e5'/%3E%3Crect x='22' y='20' width='16' height='60' rx='8' fill='%23c7d2fe'/%3E%3Crect x='46' y='28' width='32' height='18' rx='6' fill='%23ffffff'/%3E%3Crect x='46' y='54' width='32' height='26' rx='6' fill='%23a5b4fc'/%3E%3C/svg%3E" />
+  <title>バーティカル手帳 v2</title>
   <style>
-    /* カスタムスクロールバー */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --border-soft: #f1f5f9;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --create-bg: rgba(79, 70, 229, 0.06);
+      --create-border: rgba(79, 70, 229, 0.28);
+      --create-width: 40%;
+      --hour-h: 64px;
+      --axis-w: 54px;
+      --header-h: 56px;
+      --day-head-h: 54px;
+      --radius: 10px;
     }
-    ::-webkit-scrollbar-track {
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      overscroll-behavior: none;
+    }
+
+    #app {
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .topbar {
+      flex-shrink: 0;
+      min-height: var(--header-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      z-index: 40;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 15px;
+      margin-right: 4px;
+      white-space: nowrap;
+    }
+
+    .version-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+
+    .nav-group, .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .spacer { flex: 1; }
+
+    .date-label {
+      font-weight: 700;
+      font-size: 14px;
+      min-width: 96px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    button {
+      font-family: inherit;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+
+    .btn {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .btn:active { background: #f1f5f9; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:active { background: #4338ca; }
+    .btn.danger { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
+    .btn.icon { width: 34px; padding: 0; font-size: 16px; }
+    .btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+    .segmented {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .segmented button {
+      border: 0;
       background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
+      height: 32px;
+      padding: 0 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
     }
 
-    /* タイムラインのグリッド線 */
-    .timeline-grid-bg {
-      background-image: linear-gradient(to bottom, #e2e8f0 1px, transparent 1px),
-                        linear-gradient(to bottom, #f1f5f9 1px, transparent 1px);
-      background-size: 100% 60px, 100% 30px;
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
     }
 
-    /* ドラッグ中の選択防止 */
-    .no-select {
-      user-select: none;
+    /* Main Layout */
+    .main {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 280px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px;
+      gap: 16px;
+      z-index: 35;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      z-index: 34;
+    }
+
+    @media (max-width: 1024px) {
+      .sidebar {
+        position: fixed;
+        top: var(--header-h);
+        bottom: 0;
+        left: 0;
+        transform: translateX(-105%);
+        transition: transform 0.2s ease;
+        box-shadow: 4px 0 24px rgba(15, 23, 42, 0.12);
+        width: min(300px, 86vw);
+        top: 0;
+        padding-top: max(16px, env(safe-area-inset-top));
+        z-index: 50;
+      }
+      #app.sidebar-open .sidebar { transform: translateX(0); }
+      #app.sidebar-open .sidebar-backdrop { display: block; z-index: 49; }
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .close-sidebar-btn { display: none; }
+    @media (max-width: 1024px) {
+      .close-sidebar-btn { display: inline-flex; }
+    }
+
+    .task-form {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .task-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="time"],
+    select,
+    textarea {
+      font-family: inherit;
+      font-size: 16px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      width: 100%;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .task-list, .template-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .task-item {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 8px;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .task-info { flex: 1; min-width: 0; }
+    .task-name { font-size: 13px; font-weight: 600; word-break: break-word; }
+    .task-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .mini-btn {
+      height: 28px;
+      min-width: 28px;
+      padding: 0 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .mini-btn.accent {
+      background: var(--accent-soft);
+      border-color: #c7d2fe;
+      color: var(--accent);
+    }
+
+    .summary-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .summary-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 12px;
+    }
+
+    .summary-head {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .bar-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--border-soft);
+      overflow: hidden;
+    }
+
+    .bar-fill { height: 100%; border-radius: 999px; }
+
+    .empty-note {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 6px 0;
+    }
+
+    /* Timeline Area */
+    .timeline-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      position: relative;
+      background: var(--surface);
+    }
+
+    .hint-strip {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      color: #334155;
+      flex-wrap: wrap;
+    }
+
+    .hint-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot-create {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background: var(--create-bg);
+      border: 1.5px dashed var(--accent);
+    }
+
+    .dot-scroll {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background: #fff;
+      border: 1.5px solid #cbd5e1;
+    }
+
+    .timeline-scroll {
+      flex: 1;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
+      overscroll-behavior: contain;
+      position: relative;
+    }
+
+    .timeline-inner {
+      display: flex;
+      min-width: 100%;
+      position: relative;
+    }
+
+    .timeline-inner.week-mode {
+      min-width: 894px;
+    }
+
+    /* Time Axis */
+    .time-axis {
+      width: var(--axis-w);
+      flex-shrink: 0;
+      position: sticky;
+      left: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .axis-corner {
+      height: var(--day-head-h);
+      position: sticky;
+      top: 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 25;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 4px;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .axis-body {
+      position: relative;
+    }
+
+    .axis-label {
+      position: absolute;
+      right: 6px;
+      transform: translateY(-50%);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+
+    /* Days Container */
+    .days-container {
+      flex: 1;
+      display: flex;
+      min-width: 0;
+    }
+
+    .day-col {
+      flex: 1;
+      min-width: 120px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .day-col:last-child { border-right: 0; }
+
+    .day-header {
+      height: var(--day-head-h);
+      position: sticky;
+      top: 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .day-header-top {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .day-col.today .day-header-top {
+      color: var(--accent);
+    }
+
+    .day-col.today .day-badge {
+      background: var(--accent);
+      color: #fff;
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 12px;
+    }
+
+    .zone-headers {
+      display: flex;
+      height: 20px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 20px;
+      text-align: center;
+    }
+
+    .zh-create {
+      width: var(--create-width);
+      background: var(--create-bg);
+      color: var(--accent);
+      border-right: 1px dashed var(--create-border);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .zh-scroll {
+      flex: 1;
+      background: #ffffff;
+      color: var(--muted);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    #app.swap-sides .zone-headers {
+      flex-direction: row-reverse;
+    }
+
+    #app.swap-sides .zh-create {
+      border-right: 0;
+      border-left: 1px dashed var(--create-border);
+    }
+
+    /* Day Body */
+    .day-body {
+      position: relative;
+      background: #fff;
+    }
+
+    /* Background Split Zones */
+    .create-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: var(--create-width);
+      background: var(--create-bg);
+      border-right: 1.5px dashed var(--create-border);
+      z-index: 1;
+      touch-action: none;
       -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      cursor: crosshair;
     }
 
-    /* 予定ブロックのスムーズな見た目 */
-    .event-block {
-      transition: box-shadow 0.15s ease, opacity 0.15s ease;
-    }
-    .event-block.is-dragging {
-      opacity: 0.85;
-      box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.2);
-      z-index: 50 !important;
-      cursor: grabbing !important;
+    .scroll-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--create-width);
+      right: 0;
+      background: transparent;
+      z-index: 1;
+      touch-action: pan-y;
     }
 
-    /* ドロップ先ハイライト */
-    .drop-target-active {
-      background-color: rgba(59, 130, 246, 0.06);
+    #app.swap-sides .create-zone {
+      left: auto;
+      right: 0;
+      border-right: 0;
+      border-left: 1.5px dashed var(--create-border);
+    }
+
+    #app.swap-sides .scroll-zone {
+      left: 0;
+      right: var(--create-width);
+    }
+
+    /* Hour Grid Lines */
+    .grid-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .grid-line-hour {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    .grid-line-half {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-top: 1px dashed #f1f5f9;
+    }
+
+    /* Current Time Line */
+    .now-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: #ef4444;
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    .now-line::before {
+      content: "";
+      position: absolute;
+      left: -4px;
+      top: -3px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+    }
+
+    /* Event Blocks */
+    .event-card {
+      position: absolute;
+      border-radius: 8px;
+      border-left: 4px solid var(--ev-color, #4f46e5);
+      background: var(--ev-bg, #eef2ff);
+      color: var(--ev-text, #1e1b4b);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+      z-index: 4;
+      display: flex;
+      overflow: hidden;
+      min-height: 18px;
+    }
+
+    .event-card.done {
+      opacity: 0.58;
+    }
+
+    .event-card.done .ev-title {
+      text-decoration: line-through;
+    }
+
+    .ev-move-handle {
+      width: 24px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.06);
+      color: rgba(15, 23, 42, 0.45);
+      font-size: 13px;
+      line-height: 1;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      cursor: grab;
+      letter-spacing: -2px;
+    }
+
+    .ev-content {
+      flex: 1;
+      min-width: 0;
+      padding: 3px 6px 4px;
+      touch-action: pan-y;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .ev-time {
+      font-size: 10px;
+      font-weight: 700;
+      opacity: 0.78;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ev-title {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.25;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .event-card.compact .ev-time { display: none; }
+    .event-card.compact .ev-content { padding: 1px 5px; justify-content: center; }
+
+    .ev-resize-handle {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 44%;
+      height: 11px;
+      touch-action: none;
+      cursor: ns-resize;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 2px;
+      z-index: 5;
+    }
+
+    .ev-resize-handle::after {
+      content: "";
+      width: 24px;
+      height: 3px;
+      border-radius: 99px;
+      background: rgba(15, 23, 42, 0.25);
+    }
+
+    /* Drag Preview Arrow */
+    .drag-preview {
+      position: absolute;
+      left: 0;
+      right: 0;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    .drag-preview-band {
+      position: absolute;
+      left: 4px;
+      right: 4px;
+      top: 0;
+      bottom: 0;
+      background: rgba(79, 70, 229, 0.14);
+      border: 1.5px solid rgba(79, 70, 229, 0.45);
+      border-radius: 8px;
+    }
+
+    .drag-arrow-wrap {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: var(--create-width);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    #app.swap-sides .drag-arrow-wrap {
+      left: auto;
+      right: 0;
+    }
+
+    .drag-arrow-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      flex-shrink: 0;
+    }
+
+    .drag-arrow-shaft {
+      flex: 1;
+      width: 5px;
+      background: var(--accent);
+      border-radius: 2px;
+      min-height: 2px;
+    }
+
+    .drag-arrow-head {
+      width: 0;
+      height: 0;
+      border-left: 9px solid transparent;
+      border-right: 9px solid transparent;
+      border-top: 13px solid var(--accent);
+      flex-shrink: 0;
+    }
+
+    .drag-arrow-wrap.up {
+      flex-direction: column-reverse;
+    }
+
+    .drag-arrow-wrap.up .drag-arrow-head {
+      border-top: 0;
+      border-bottom: 13px solid var(--accent);
+    }
+
+    .drag-badge {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      left: calc(var(--create-width) + 6px);
+      background: #1e1b4b;
+      color: #fff;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+      font-variant-numeric: tabular-nums;
+    }
+
+    #app.swap-sides .drag-badge {
+      left: auto;
+      right: calc(var(--create-width) + 6px);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.42);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal h2 {
+      margin: 0;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .field-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .field-row > .field { flex: 1; }
+
+    .cat-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .cat-chip {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .cat-chip.selected {
+      border-color: var(--chip-color);
+      background: var(--chip-bg);
+      color: var(--chip-text);
+    }
+
+    .cat-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+      align-items: center;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .check-row input {
+      width: 20px;
+      height: 20px;
+    }
+
+    .error-msg {
+      color: #dc2626;
+      font-size: 12px;
+      font-weight: 600;
+      min-height: 16px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(20px, env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 200;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Floating Add Button */
+    .fab {
+      position: fixed;
+      right: 16px;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      font-size: 26px;
+      line-height: 1;
+      box-shadow: 0 6px 18px rgba(79, 70, 229, 0.38);
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans h-screen flex flex-col overflow-hidden">
-
-  <!-- ==================== ヘッダー ==================== -->
-  <header class="bg-white border-b border-slate-200 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shrink-0 z-30 shadow-sm">
-    <!-- 左側：サイドバートグル＆アプリ名 -->
-    <div class="flex items-center gap-2 sm:gap-3">
-      <button id="toggleSidebarBtn" class="p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition" title="サイドバーを開閉">
-        <i data-lucide="panel-left" class="w-5 h-5"></i>
-      </button>
-      <div class="flex items-center gap-2">
-        <div class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
-          <i data-lucide="calendar-clock" class="w-4 h-4"></i>
-        </div>
-        <div class="hidden sm:block">
-          <h1 class="text-sm font-bold text-slate-800 leading-tight">バーティカル手帳</h1>
-          <p class="text-[11px] text-slate-400 leading-tight">Time Blocking Planner</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- 中央：日付ナビゲーション -->
-    <div class="flex items-center gap-1 sm:gap-2">
-      <button id="prevBtn" class="p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition" title="前へ">
-        <i data-lucide="chevron-left" class="w-4 h-4"></i>
-      </button>
-      <button id="todayBtn" class="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition">
-        今日
-      </button>
-      <button id="nextBtn" class="p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition" title="次へ">
-        <i data-lucide="chevron-right" class="w-4 h-4"></i>
-      </button>
-      <div class="relative flex items-center ml-1">
-        <span id="currentDateLabel" class="text-sm sm:text-base font-bold text-slate-800 cursor-pointer hover:text-blue-600 transition px-2 py-1 rounded-lg hover:bg-slate-100">
-          <!-- JSで描画 -->
-        </span>
-        <input type="date" id="datePicker" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full" title="日付を選択" />
-      </div>
-    </div>
-
-    <!-- 右側：表示モード切替・時間帯切替・データ管理 -->
-    <div class="flex items-center gap-1.5 sm:gap-2">
-      <!-- 1日 / 週間 切替 -->
-      <div class="bg-slate-100 p-1 rounded-xl flex items-center text-xs font-medium">
-        <button id="viewDayBtn" class="px-2.5 py-1 rounded-lg transition">1日</button>
-        <button id="viewWeekBtn" class="px-2.5 py-1 rounded-lg transition">週間</button>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <button class="btn icon" id="toggleSidebarBtn" title="タスク・集計">☰</button>
+      <div class="brand">
+        <span>バーティカル手帳</span>
+        <span class="version-badge">v2</span>
       </div>
 
-      <!-- 表示時間帯切替 -->
-      <button id="toggleHoursBtn" class="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 transition" title="表示時間帯を切り替え">
-        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
-        <span id="hoursLabel">0:00〜24:00</span>
-      </button>
-
-      <!-- 新規予定ボタン -->
-      <button id="addEventHeaderBtn" class="flex items-center gap-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-sm transition">
-        <i data-lucide="plus" class="w-4 h-4"></i>
-        <span class="hidden sm:inline">予定追加</span>
-      </button>
-
-      <!-- 設定（エクスポート/インポート） -->
-      <button id="dataModalBtn" class="p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition" title="データのエクスポート・インポート">
-        <i data-lucide="database" class="w-4 h-4"></i>
-      </button>
-    </div>
-  </header>
-
-  <!-- ==================== メインコンテナ ==================== -->
-  <div class="flex-1 flex overflow-hidden relative">
-
-    <!-- モバイル用サイドバー背景オーバーレイ -->
-    <div id="sidebarOverlay" class="fixed inset-0 bg-slate-900/30 z-30 hidden lg:hidden"></div>
-
-    <!-- ==================== 左サイドバー ==================== -->
-    <aside id="sidebar" class="w-80 bg-white border-r border-slate-200 flex flex-col shrink-0 z-40 transition-all duration-200 fixed lg:static inset-y-0 left-0 h-full shadow-xl lg:shadow-none -translate-x-full lg:translate-x-0">
-      <!-- モバイル用閉じるヘッダー -->
-      <div class="flex lg:hidden items-center justify-between px-4 py-3 border-b border-slate-100">
-        <span class="font-bold text-sm text-slate-800">アシストパネル</span>
-        <button id="closeSidebarMobileBtn" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
+      <div class="nav-group">
+        <button class="btn icon" id="prevBtn" aria-label="前へ">‹</button>
+        <button class="btn" id="todayBtn">今日</button>
+        <button class="btn icon" id="nextBtn" aria-label="次へ">›</button>
       </div>
 
-      <div class="flex-1 overflow-y-auto p-4 space-y-6">
+      <div class="date-label" id="dateLabel"></div>
 
-        <!-- 1. 時間バランス＆達成サマリー -->
-        <section class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/70">
-          <div class="flex items-center justify-between mb-2.5">
-            <h2 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-              <i data-lucide="pie-chart" class="w-3.5 h-3.5 text-blue-600"></i>
-              <span id="summaryTitle">今日のバランス</span>
-            </h2>
-            <span id="summaryCompletion" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
-              0 / 0 完了
-            </span>
+      <div class="spacer"></div>
+
+      <div class="segmented" role="group" aria-label="表示切替">
+        <button id="modeDayBtn" class="active">1日</button>
+        <button id="modeWeekBtn">週間</button>
+      </div>
+
+      <button class="btn" id="settingsBtn">表示</button>
+    </header>
+
+    <div class="main">
+      <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+      <aside class="sidebar" id="sidebar">
+        <div class="panel">
+          <div class="panel-title">
+            <span>タスクインボックス</span>
+            <button class="mini-btn close-sidebar-btn" id="closeSidebarBtn">閉じる</button>
           </div>
-
-          <div class="flex items-baseline justify-between text-xs mb-2">
-            <span class="text-slate-500">計画済み時間</span>
-            <span id="summaryTotalHours" class="font-bold text-slate-800">0.0 / 24時間</span>
-          </div>
-
-          <!-- 横積みバーグラフ -->
-          <div id="summaryBar" class="w-full h-3 bg-slate-200 rounded-full overflow-hidden flex mb-3">
-            <!-- JSでカテゴリ別に描画 -->
-          </div>
-
-          <!-- カテゴリ別内訳 -->
-          <div id="summaryBreakdown" class="grid grid-cols-2 gap-x-2 gap-y-1.5 text-[11px]">
-            <!-- JSで描画 -->
-          </div>
-        </section>
-
-        <!-- 2. やることリスト（タスクインボックス） -->
-        <section>
-          <div class="flex items-center justify-between mb-2">
-            <h2 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-              <i data-lucide="inbox" class="w-3.5 h-3.5 text-indigo-600"></i>
-              やることリスト（未配置）
-            </h2>
-            <span class="text-[10px] text-slate-400">右へドラッグ可</span>
-          </div>
-
-          <!-- クイック追加フォーム -->
-          <form id="inboxForm" class="bg-slate-50 p-2.5 rounded-2xl border border-slate-200/80 mb-3 space-y-2">
-            <input type="text" id="inboxTitle" placeholder="やることを入力..." required
-              class="w-full text-xs px-2.5 py-2 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
-            <div class="flex items-center gap-1.5">
-              <select id="inboxDuration" class="text-xs px-2 py-1.5 bg-white border border-slate-200 rounded-xl focus:outline-none">
+          <div class="task-form">
+            <input type="text" id="newTaskTitle" placeholder="まだ時間を決めていないやること" />
+            <div class="task-row">
+              <select id="newTaskDuration">
                 <option value="15">15分</option>
-                <option value="30">30分</option>
+                <option value="30" selected>30分</option>
                 <option value="45">45分</option>
-                <option value="60" selected>60分</option>
-                <option value="90">90分</option>
-                <option value="120">120分</option>
+                <option value="60">1時間</option>
+                <option value="90">1時間30分</option>
+                <option value="120">2時間</option>
               </select>
-              <select id="inboxCategory" class="flex-1 text-xs px-2 py-1.5 bg-white border border-slate-200 rounded-xl focus:outline-none">
-                <!-- JSでカテゴリ選択肢を生成 -->
-              </select>
-              <button type="submit" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition shrink-0">
-                追加
-              </button>
+              <select id="newTaskCategory"></select>
             </div>
-          </form>
-
-          <!-- タスクリスト -->
-          <div id="inboxList" class="space-y-2">
-            <!-- JSで描画 -->
+            <button class="btn primary" id="addTaskBtn">タスクを追加</button>
           </div>
-        </section>
+          <div class="task-list" id="taskList"></div>
+        </div>
 
-        <!-- 3. テンプレート＆ルーティン機能 -->
-        <section class="border-t border-slate-200 pt-4">
-          <h2 class="text-xs font-bold text-slate-700 flex items-center gap-1.5 mb-3">
-            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
-            ルーティン＆テンプレート
-          </h2>
-
-          <div class="grid grid-cols-1 gap-2 mb-3">
-            <button id="copyPrevDayBtn" class="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl transition">
-              <i data-lucide="copy" class="w-3.5 h-3.5 text-slate-500"></i>
-              前日の予定をこの日にコピー
-            </button>
-            <button id="saveTemplateBtn" class="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl transition">
-              <i data-lucide="bookmark-plus" class="w-3.5 h-3.5 text-blue-500"></i>
-              この1日をテンプレート保存
-            </button>
+        <div class="panel">
+          <div class="panel-title">
+            <span>ルーティンテンプレート</span>
           </div>
+          <button class="btn" id="saveTemplateBtn">表示中の1日をテンプレート保存</button>
+          <div class="template-list" id="templateList"></div>
+        </div>
 
-          <!-- 保存済みテンプレート一覧 -->
-          <div class="space-y-1.5 mb-3">
-            <p class="text-[11px] font-medium text-slate-500">保存済みテンプレート</p>
-            <div id="templateList" class="space-y-1.5">
-              <!-- JSで描画 -->
+        <div class="panel">
+          <div class="panel-title">
+            <span id="summaryTitle">時間バランス</span>
+            <span id="summaryTotal">0分</span>
+          </div>
+          <div class="summary-bars" id="summaryBars"></div>
+        </div>
+      </aside>
+
+      <section class="timeline-wrap">
+        <div class="hint-strip" id="hintStrip">
+          <span class="hint-pill"><span class="dot-create"></span><span id="hintCreateText">左をなぞる＝予定の矢印</span></span>
+          <span class="hint-pill"><span class="dot-scroll"></span><span id="hintScrollText">右をなぞる＝スクロール</span></span>
+        </div>
+        <div class="timeline-scroll" id="timelineScroll">
+          <div class="timeline-inner" id="timelineInner">
+            <div class="time-axis" id="timeAxis">
+              <div class="axis-corner">時刻</div>
+              <div class="axis-body" id="axisBody"></div>
             </div>
-          </div>
-
-          <!-- 1日クリアボタン -->
-          <button id="clearDayBtn" class="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition">
-            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            この日の予定をすべてクリア
-          </button>
-        </section>
-
-      </div>
-    </aside>
-
-    <!-- ==================== メイン：バーティカル・タイムライン ==================== -->
-    <main class="flex-1 flex flex-col overflow-hidden bg-white">
-      <!-- 曜日・日付ヘッダー行 -->
-      <div class="flex border-b border-slate-200 bg-slate-50/80 shrink-0 pr-[6px]">
-        <!-- 時間軸スペーサー -->
-        <div class="w-14 sm:w-16 shrink-0 border-r border-slate-200 flex items-center justify-center">
-          <span class="text-[10px] font-medium text-slate-400">時間</span>
-        </div>
-        <!-- 日付カラムヘッダー -->
-        <div id="timelineHeaderCols" class="flex-1 grid">
-          <!-- JSで描画 -->
-        </div>
-      </div>
-
-      <!-- スクロール可能なタイムライン本体 -->
-      <div id="timelineScrollContainer" class="flex-1 overflow-y-auto relative no-select">
-        <div id="timelineBody" class="flex relative">
-          <!-- 左側：時間ラベル列 -->
-          <div id="timeAxisCol" class="w-14 sm:w-16 shrink-0 border-r border-slate-200 bg-slate-50/40 relative">
-            <!-- JSで0:00〜24:00を描画 -->
-          </div>
-          <!-- 右側：日付ごとの縦カラム -->
-          <div id="dayColumnsContainer" class="flex-1 grid relative">
-            <!-- JSで描画 -->
+            <div class="days-container" id="daysContainer"></div>
           </div>
         </div>
-      </div>
-    </main>
-  </div>
-
-  <!-- ==================== 予定作成・編集モーダル ==================== -->
-  <div id="eventModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200">
-      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-        <h3 id="eventModalTitle" class="text-sm font-bold text-slate-800">予定を作成</h3>
-        <button id="closeEventModalBtn" class="p-1.5 rounded-lg hover:bg-slate-200/70 text-slate-500 transition">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-
-      <form id="eventForm" class="p-5 space-y-4">
-        <input type="hidden" id="eventId" />
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">タイトル <span class="text-rose-500">*</span></label>
-          <input type="text" id="eventTitle" required placeholder="例：朝の身支度、集中タイム、読書..."
-            class="w-full text-sm px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
-        </div>
-
-        <div class="grid grid-cols-3 gap-2.5">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">日付</label>
-            <input type="date" id="eventDate" required
-              class="w-full text-xs px-2.5 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">開始時間</label>
-            <input type="time" id="eventStart" step="900" required
-              class="w-full text-xs px-2.5 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">終了時間</label>
-            <input type="time" id="eventEnd" step="900" required
-              class="w-full text-xs px-2.5 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1.5">カテゴリ</label>
-          <div id="eventCategoryPicker" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            <!-- JSでラジオボタン生成 -->
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">メモ（具体的なやること）</label>
-          <textarea id="eventMemo" rows="3" placeholder="詳細やチェックポイントなど..."
-            class="w-full text-xs px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 resize-none"></textarea>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <input type="checkbox" id="eventCompleted" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500" />
-          <label for="eventCompleted" class="text-xs font-medium text-slate-700 cursor-pointer">完了済みにする</label>
-        </div>
-
-        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-          <div id="editOnlyActions" class="flex items-center gap-1.5 hidden">
-            <button type="button" id="duplicateEventBtn" class="px-3 py-2 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition flex items-center gap-1">
-              <i data-lucide="copy" class="w-3.5 h-3.5"></i>複製
-            </button>
-            <button type="button" id="deleteEventBtn" class="px-3 py-2 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition flex items-center gap-1">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>削除
-            </button>
-          </div>
-          <div class="flex items-center gap-2 ml-auto">
-            <button type="button" id="cancelEventModalBtn" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">
-              キャンセル
-            </button>
-            <button type="submit" class="px-5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition">
-              保存する
-            </button>
-          </div>
-        </div>
-      </form>
+      </section>
     </div>
+
+    <button class="fab" id="fabAddBtn" title="予定を追加">＋</button>
   </div>
 
-  <!-- ==================== テンプレート保存モーダル ==================== -->
-  <div id="templateModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden border border-slate-200">
-      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-        <h3 class="text-sm font-bold text-slate-800">テンプレートとして保存</h3>
-        <button id="closeTemplateModalBtn" class="p-1.5 rounded-lg hover:bg-slate-200/70 text-slate-500">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
+  <!-- Event Modal -->
+  <div class="modal-backdrop" id="eventModal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <h2 id="eventModalTitle">予定を追加</h2>
+      <div class="field">
+        <label for="evTitle">タイトル</label>
+        <input type="text" id="evTitle" placeholder="例：資料まとめ・買い物・休憩" />
       </div>
-      <form id="templateForm" class="p-5 space-y-4">
-        <p class="text-xs text-slate-500">現在表示している日のスケジュールを、いつでも呼び出せるテンプレートとして保存します。</p>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">テンプレート名</label>
-          <input type="text" id="templateNameInput" required placeholder="例：平日の基本ルーティン、休日の過ごし方"
-            class="w-full text-sm px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
-        </div>
-        <div class="flex justify-end gap-2">
-          <button type="button" id="cancelTemplateModalBtn" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-xl">キャンセル</button>
-          <button type="submit" class="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl">保存</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ==================== データ管理モーダル（JSONエクスポート/インポート） ==================== -->
-  <div id="dataModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200">
-      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-        <h3 class="text-sm font-bold text-slate-800">データのバックアップ・復元</h3>
-        <button id="closeDataModalBtn" class="p-1.5 rounded-lg hover:bg-slate-200/70 text-slate-500">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
+      <div class="field">
+        <label for="evDate">日付</label>
+        <input type="date" id="evDate" />
       </div>
-      <div class="p-5 space-y-4">
-        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 space-y-2">
-          <h4 class="text-xs font-bold text-slate-700">JSONファイルへエクスポート</h4>
-          <p class="text-[11px] text-slate-500">すべての予定、やることリスト、テンプレートをJSONファイルとしてダウンロードします。</p>
-          <button id="exportJsonBtn" class="w-full py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i>JSONをダウンロード
-          </button>
+      <div class="field-row">
+        <div class="field">
+          <label for="evStart">開始</label>
+          <input type="time" id="evStart" step="900" />
         </div>
-
-        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 space-y-2">
-          <h4 class="text-xs font-bold text-slate-700">JSONファイルからインポート</h4>
-          <p class="text-[11px] text-slate-500">バックアップしたJSONファイルを読み込みます（現在のデータは上書きされます）。</p>
-          <label class="w-full py-2 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer">
-            <i data-lucide="upload" class="w-3.5 h-3.5"></i>ファイルを選択して復元
-            <input type="file" id="importJsonInput" accept=".json" class="hidden" />
-          </label>
+        <div class="field">
+          <label for="evEnd">終了</label>
+          <input type="time" id="evEnd" step="900" />
         </div>
+      </div>
+      <div class="field">
+        <label>カテゴリ</label>
+        <div class="cat-grid" id="evCatGrid"></div>
+      </div>
+      <div class="field">
+        <label for="evNote">メモ</label>
+        <textarea id="evNote" rows="2" placeholder="必要な持ち物やポイントなど"></textarea>
+      </div>
+      <label class="check-row" id="evDoneWrap">
+        <input type="checkbox" id="evDone" />
+        <span>完了にする</span>
+      </label>
+      <div class="error-msg" id="evError"></div>
+      <div class="modal-actions">
+        <button class="btn danger" id="evDeleteBtn" style="display:none;">削除</button>
+        <div class="spacer"></div>
+        <button class="btn" id="evCancelBtn">キャンセル</button>
+        <button class="btn primary" id="evSaveBtn">保存</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 汎用確認モーダル（confirm代替） ==================== -->
-  <div id="confirmModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden border border-slate-200 p-5 space-y-4">
-      <div class="flex items-start gap-3">
-        <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
-        </div>
-        <div>
-          <h3 id="confirmModalTitle" class="text-sm font-bold text-slate-800">確認</h3>
-          <p id="confirmModalMessage" class="text-xs text-slate-500 mt-1 leading-relaxed"></p>
-        </div>
+  <!-- Template Name Modal -->
+  <div class="modal-backdrop" id="templateModal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <h2>テンプレートとして保存</h2>
+      <div class="field">
+        <label for="tplName">テンプレート名</label>
+        <input type="text" id="tplName" placeholder="例：平日フル稼働・休日まったり" />
       </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button id="confirmCancelBtn" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-xl">キャンセル</button>
-        <button id="confirmOkBtn" class="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl">実行する</button>
+      <div class="error-msg" id="tplError"></div>
+      <div class="modal-actions">
+        <div class="spacer"></div>
+        <button class="btn" id="tplCancelBtn">キャンセル</button>
+        <button class="btn primary" id="tplSaveBtn">保存</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== トースト通知 ==================== -->
-  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <h2>表示・操作設定</h2>
+      <div class="field">
+        <label for="setCreateWidth">「なぞって作成」エリアの幅</label>
+        <select id="setCreateWidth">
+          <option value="30">狭め（30%）— スクロール重視</option>
+          <option value="40">標準（40%）</option>
+          <option value="50">広め（50%）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="setSwapSides">作成エリアの配置</label>
+        <select id="setSwapSides">
+          <option value="0">左側が作成 / 右側がスクロール</option>
+          <option value="1">右側が作成 / 左側がスクロール</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="setHourH">1時間の高さ（見やすさ）</label>
+        <select id="setHourH">
+          <option value="48">コンパクト（48px）</option>
+          <option value="64">標準（64px）</option>
+          <option value="84">ゆったり（84px）</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="setStartH">開始時刻</label>
+          <select id="setStartH"></select>
+        </div>
+        <div class="field">
+          <label for="setEndH">終了時刻</label>
+          <select id="setEndH"></select>
+        </div>
+      </div>
+      <div class="field">
+        <label>バックアップ</label>
+        <div class="field-row">
+          <button class="btn" id="exportBtn" style="flex:1;">書き出し (JSON)</button>
+          <button class="btn" id="importBtn" style="flex:1;">読み込み (JSON)</button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <div class="spacer"></div>
+        <button class="btn" id="setCloseBtn">閉じる</button>
+        <button class="btn primary" id="setApplyBtn">反映</button>
+      </div>
+    </div>
+  </div>
 
-  <!-- ==================== アプリケーションロジック ==================== -->
+  <div class="toast" id="toast"></div>
+
   <script>
     (() => {
-      'use strict';
+      const STORAGE_KEY = 'vertical_planner_v2_data';
+      const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
-      // ==========================================
-      // 1. 定数・カテゴリ定義
-      // ==========================================
-      const STORAGE_KEY = 'vertical_planner_data_v1';
-      const HOUR_HEIGHT = 60; // 1時間 = 60px (1分 = 1px, 15分 = 15px)
-      const STEP_MINUTES = 15;
+      const CATEGORIES = [
+        { id: 'work', name: '仕事・作業', color: '#4f46e5', bg: '#eef2ff', text: '#1e1b4b' },
+        { id: 'study', name: '学習', color: '#0284c7', bg: '#e0f2fe', text: '#0c4a6e' },
+        { id: 'life', name: '生活・家事', color: '#16a34a', bg: '#dcfce7', text: '#14532d' },
+        { id: 'health', name: '運動・ケア', color: '#ea580c', bg: '#ffedd5', text: '#7c2d12' },
+        { id: 'rest', name: '休憩・自由', color: '#9333ea', bg: '#f3e8ff', text: '#581c87' },
+        { id: 'other', name: 'その他', color: '#64748b', bg: '#f1f5f9', text: '#1e293b' }
+      ];
 
-      const CATEGORIES = {
-        focus: {
-          id: 'focus',
-          name: '集中・学習',
-          bg: 'bg-blue-50',
-          border: 'border-blue-400',
-          text: 'text-blue-900',
-          subtext: 'text-blue-700',
-          dot: 'bg-blue-500',
-          barColor: '#3b82f6',
-        },
-        work: {
-          id: 'work',
-          name: '仕事・予定',
-          bg: 'bg-indigo-50',
-          border: 'border-indigo-400',
-          text: 'text-indigo-900',
-          subtext: 'text-indigo-700',
-          dot: 'bg-indigo-500',
-          barColor: '#6366f1',
-        },
-        life: {
-          id: 'life',
-          name: '生活・家事',
-          bg: 'bg-emerald-50',
-          border: 'border-emerald-400',
-          text: 'text-emerald-900',
-          subtext: 'text-emerald-700',
-          dot: 'bg-emerald-500',
-          barColor: '#10b981',
-        },
-        rest: {
-          id: 'rest',
-          name: '休憩・自由',
-          bg: 'bg-orange-50',
-          border: 'border-orange-400',
-          text: 'text-orange-900',
-          subtext: 'text-orange-700',
-          dot: 'bg-orange-500',
-          barColor: '#f97316',
-        },
-        sleep: {
-          id: 'sleep',
-          name: '睡眠',
-          bg: 'bg-slate-100',
-          border: 'border-slate-400',
-          text: 'text-slate-800',
-          subtext: 'text-slate-600',
-          dot: 'bg-slate-500',
-          barColor: '#64748b',
-        },
-        health: {
-          id: 'health',
-          name: '運動・健康',
-          bg: 'bg-pink-50',
-          border: 'border-pink-400',
-          text: 'text-pink-900',
-          subtext: 'text-pink-700',
-          dot: 'bg-pink-500',
-          barColor: '#ec4899',
-        },
-      };
+      const catMap = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
 
-      const WEEKDAYS_JA = ['日', '月', '火', '水', '木', '金', '土'];
-
-      // ==========================================
-      // 2. アプリケーション状態
-      // ==========================================
-      const state = {
-        viewMode: 'day', // 'day' | 'week'
-        startHour: 0,    // 0 | 6
-        currentDate: formatDate(new Date()), // YYYY-MM-DD
-        events: [],
-        inbox: [],
-        templates: [],
-        sidebarOpenDesktop: true,
-        // ドラッグ操作の一時状態
-        interaction: null, // { type: 'create'|'move'|'resize', ... }
-        confirmCallback: null,
-      };
-
-      // ==========================================
-      // 3. ユーティリティ関数
-      // ==========================================
-      function generateId() {
-        return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      function uid() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
       }
 
-      function formatDate(dateObj) {
-        const y = dateObj.getFullYear();
-        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-        const d = String(dateObj.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
+      function toDateKey(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
       }
 
-      function parseDate(dateStr) {
-        const [y, m, d] = dateStr.split('-').map(Number);
+      function parseDateKey(key) {
+        const [y, m, d] = key.split('-').map(Number);
         return new Date(y, m - 1, d);
       }
 
-      function addDays(dateStr, days) {
-        const d = parseDate(dateStr);
-        d.setDate(d.getDate() + days);
-        return formatDate(d);
+      function addDays(dateKey, delta) {
+        const d = parseDateKey(dateKey);
+        d.setDate(d.getDate() + delta);
+        return toDateKey(d);
       }
 
-      // 月曜始まりの週の日付配列（7日分）を返す
-      function getWeekDates(dateStr) {
-        const d = parseDate(dateStr);
-        const day = d.getDay(); // 0(日) - 6(土)
-        const diffToMonday = day === 0 ? -6 : 1 - day;
-        const monday = new Date(d);
-        monday.setDate(d.getDate() + diffToMonday);
-        const dates = [];
-        for (let i = 0; i < 7; i++) {
-          const cur = new Date(monday);
-          cur.setDate(monday.getDate() + i);
-          dates.push(formatDate(cur));
-        }
-        return dates;
+      function getWeekStart(dateKey) {
+        const d = parseDateKey(dateKey);
+        const day = d.getDay(); // 0: Sun
+        const diff = day === 0 ? -6 : 1 - day; // Monday start
+        d.setDate(d.getDate() + diff);
+        return toDateKey(d);
       }
 
-      // "HH:MM" -> 分 (0〜1440)
-      function timeToMinutes(timeStr) {
-        if (!timeStr) return 0;
-        const [h, m] = timeStr.split(':').map(Number);
-        return h * 60 + m;
-      }
-
-      // 分 (0〜1440) -> "HH:MM"
-      function minutesToTime(mins) {
-        const clamped = Math.max(0, Math.min(1440, Math.round(mins)));
+      function minToTime(min) {
+        const clamped = Math.max(0, Math.min(24 * 60, Math.round(min)));
         const h = Math.floor(clamped / 60);
         const m = clamped % 60;
         return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
       }
 
-      // HTML input[type="time"] 用 (24:00は23:59扱いにならないよう調整、表示は24:00も許容)
-      function minutesToInputTime(mins) {
-        if (mins >= 1440) return '23:59';
-        return minutesToTime(mins);
+      function timeToMin(str) {
+        if (!str || !str.includes(':')) return 0;
+        const [h, m] = str.split(':').map(Number);
+        return h * 60 + m;
       }
 
-      function snapMinutes(mins) {
-        return Math.round(mins / STEP_MINUTES) * STEP_MINUTES;
+      function formatDuration(min) {
+        const h = Math.floor(min / 60);
+        const m = min % 60;
+        if (h === 0) return `${m}分`;
+        if (m === 0) return `${h}時間`;
+        return `${h}時間${m}分`;
       }
 
-      function escapeHtml(str) {
-        if (!str) return '';
-        return str
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#039;');
+      function clamp(v, lo, hi) {
+        return Math.max(lo, Math.min(hi, v));
       }
 
-      function showToast(message, type = 'info') {
-        const container = document.getElementById('toastContainer');
-        const toast = document.createElement('div');
-        const colors = {
-          info: 'bg-slate-800 text-white',
-          success: 'bg-emerald-600 text-white',
-          error: 'bg-rose-600 text-white',
+      function defaultData() {
+        const today = toDateKey(new Date());
+        return {
+          events: [
+            { id: uid(), date: today, start: 9 * 60, end: 10 * 60 + 30, title: '午前チェック・集中タイム', category: 'work', note: '', done: false },
+            { id: uid(), date: today, start: 12 * 60, end: 13 * 60, title: 'お昼休憩', category: 'rest', note: '', done: false }
+          ],
+          tasks: [
+            { id: uid(), title: '左の紫エリアをなぞって予定を作る', duration: 30, category: 'other' }
+          ],
+          templates: [],
+          settings: {
+            createWidth: 40,
+            swapSides: false,
+            hourHeight: 64,
+            startHour: 0,
+            endHour: 24
+          }
         };
-        toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 transition-all duration-300 opacity-0 translate-y-2`;
-        toast.textContent = message;
-        container.appendChild(toast);
-        requestAnimationFrame(() => {
-          toast.classList.remove('opacity-0', 'translate-y-2');
-        });
-        setTimeout(() => {
-          toast.classList.add('opacity-0', 'translate-y-2');
-          setTimeout(() => toast.remove(), 300);
-        }, 2600);
-      }
-
-      function openConfirmModal(title, message, onConfirm) {
-        document.getElementById('confirmModalTitle').textContent = title;
-        document.getElementById('confirmModalMessage').textContent = message;
-        state.confirmCallback = onConfirm;
-        const modal = document.getElementById('confirmModal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
-
-      function closeConfirmModal() {
-        const modal = document.getElementById('confirmModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-        state.confirmCallback = null;
-      }
-
-      // ==========================================
-      // 4. データ永続化 & 初期プリセット
-      // ==========================================
-      function saveData() {
-        try {
-          const payload = {
-            events: state.events,
-            inbox: state.inbox,
-            templates: state.templates,
-          };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-        } catch (err) {
-          console.error('保存エラー:', err);
-          showToast('データの保存に失敗しました', 'error');
-        }
       }
 
       function loadData() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            state.events = Array.isArray(parsed.events) ? parsed.events : [];
-            state.inbox = Array.isArray(parsed.inbox) ? parsed.inbox : [];
-            state.templates = Array.isArray(parsed.templates) ? parsed.templates : [];
-            return;
-          }
-        } catch (err) {
-          console.error('読み込みエラー:', err);
+          if (!raw) return defaultData();
+          const parsed = JSON.parse(raw);
+          const def = defaultData();
+          return {
+            events: Array.isArray(parsed.events) ? parsed.events : [],
+            tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+            templates: Array.isArray(parsed.templates) ? parsed.templates : [],
+            settings: Object.assign({}, def.settings, parsed.settings || {})
+          };
+        } catch (e) {
+          return defaultData();
         }
-
-        // 初回起動時のみサンプルデータを投入
-        const today = formatDate(new Date());
-        const sampleEvents = [
-          { id: generateId(), date: today, startMin: 0, endMin: 420, title: '睡眠', category: 'sleep', memo: 'しっかり7時間確保', completed: true },
-          { id: generateId(), date: today, startMin: 420, endMin: 480, title: '朝の準備・朝食', category: 'life', memo: '洗顔、着替え、コーヒーと朝食', completed: true },
-          { id: generateId(), date: today, startMin: 510, endMin: 690, title: '午前集中タイム', category: 'focus', memo: '一番重要なタスク・勉強を進める', completed: false },
-          { id: generateId(), date: today, startMin: 720, endMin: 780, title: '昼食・休憩', category: 'rest', memo: 'スマホを置いて目を休める', completed: false },
-          { id: generateId(), date: today, startMin: 810, endMin: 1020, title: '午後の作業・予定', category: 'work', memo: 'メール返信・ミーティング・資料作成', completed: false },
-          { id: generateId(), date: today, startMin: 1050, endMin: 1110, title: '運動・リフレッシュ', category: 'health', memo: '散歩またはストレッチ30分', completed: false },
-          { id: generateId(), date: today, startMin: 1140, endMin: 1230, title: '夕食・お風呂', category: 'life', memo: 'ゆっくり湯船に浸かる', completed: false },
-          { id: generateId(), date: today, startMin: 1230, endMin: 1350, title: '自由時間・読書', category: 'rest', memo: '好きな本を読む・明日の予定確認', completed: false },
-          { id: generateId(), date: today, startMin: 1380, endMin: 1440, title: '就寝', category: 'sleep', memo: '23時には布団に入る', completed: false },
-        ];
-
-        state.events = sampleEvents;
-        state.inbox = [
-          { id: generateId(), title: '明日の持ち物・タスク整理', duration: 30, category: 'life' },
-          { id: generateId(), title: '気になっていた記事を読む', duration: 45, category: 'focus' },
-          { id: generateId(), title: '部屋の片付け・掃除', duration: 60, category: 'life' },
-        ];
-        state.templates = [
-          {
-            id: generateId(),
-            name: '平日の基本ルーティン',
-            items: sampleEvents.map(({ startMin, endMin, title, category, memo }) => ({
-              startMin, endMin, title, category, memo
-            })),
-          },
-        ];
-        saveData();
       }
 
-      // ==========================================
-      // 5. 重複予定の横並びレイアウト計算
-      // ==========================================
-      function layoutOverlappingEvents(dayEvents) {
-        if (!dayEvents.length) return [];
-        // 開始時間昇順、同じなら長い順
-        const sorted = [...dayEvents].sort((a, b) => a.startMin - b.startMin || (b.endMin - b.startMin) - (a.endMin - a.startMin));
+      let state = loadData();
+      let viewMode = 'day';
+      let currentDate = toDateKey(new Date());
+      let editingEventId = null;
+      let selectedCategory = 'work';
+      let deleteArmed = false;
+      let dragState = null;
 
-        // 連結成分（クラスタ）に分割
-        const clusters = [];
-        let currentCluster = [];
-        let clusterEnd = -1;
+      function saveData() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          showToast('保存容量がいっぱいか、保存が無効です');
+        }
+      }
+
+      const $ = id => document.getElementById(id);
+      const appEl = $('app');
+      const timelineScroll = $('timelineScroll');
+      const timelineInner = $('timelineInner');
+      const axisBody = $('axisBody');
+      const daysContainer = $('daysContainer');
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const t = $('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+      }
+
+      function applyVisualSettings() {
+        const s = state.settings;
+        appEl.style.setProperty('--create-width', `${s.createWidth}%`);
+        appEl.style.setProperty('--hour-h', `${s.hourHeight}px`);
+        appEl.classList.toggle('swap-sides', Boolean(s.swapSides));
+        if (s.swapSides) {
+          $('hintCreateText').textContent = '右をなぞる＝予定の矢印';
+          $('hintScrollText').textContent = '左をなぞる＝スクロール';
+        } else {
+          $('hintCreateText').textContent = '左をなぞる＝予定の矢印';
+          $('hintScrollText').textContent = '右をなぞる＝スクロール';
+        }
+      }
+
+      function getVisibleDates() {
+        if (viewMode === 'day') return [currentDate];
+        const start = getWeekStart(currentDate);
+        return Array.from({ length: 7 }, (_, i) => addDays(start, i));
+      }
+
+      function pxPerMin() {
+        return state.settings.hourHeight / 60;
+      }
+
+      function layoutOverlaps(events) {
+        const sorted = [...events].sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
+        const groups = [];
+        let group = [];
+        let groupEnd = -1;
 
         for (const ev of sorted) {
-          if (currentCluster.length === 0) {
-            currentCluster.push(ev);
-            clusterEnd = ev.endMin;
-          } else if (ev.startMin < clusterEnd) {
-            currentCluster.push(ev);
-            clusterEnd = Math.max(clusterEnd, ev.endMin);
+          if (group.length === 0 || ev.start < groupEnd) {
+            group.push(ev);
+            groupEnd = Math.max(groupEnd, ev.end);
           } else {
-            clusters.push(currentCluster);
-            currentCluster = [ev];
-            clusterEnd = ev.endMin;
+            groups.push(group);
+            group = [ev];
+            groupEnd = ev.end;
           }
         }
-        if (currentCluster.length > 0) clusters.push(currentCluster);
+        if (group.length) groups.push(group);
 
-        // 各クラスタ内で列を割り当て
         const positioned = [];
-        for (const cluster of clusters) {
-          const cols = []; // 各列の最後の終了時刻
-          const items = [];
-          for (const ev of cluster) {
-            let placedCol = -1;
-            for (let c = 0; c < cols.length; c++) {
-              if (cols[c] <= ev.startMin) {
-                placedCol = c;
-                cols[c] = ev.endMin;
+        for (const grp of groups) {
+          const cols = [];
+          for (const ev of grp) {
+            let placed = false;
+            for (let i = 0; i < cols.length; i++) {
+              if (cols[i] <= ev.start) {
+                cols[i] = ev.end;
+                positioned.push({ ev, col: i });
+                placed = true;
                 break;
               }
             }
-            if (placedCol === -1) {
-              placedCol = cols.length;
-              cols.push(ev.endMin);
+            if (!placed) {
+              cols.push(ev.end);
+              positioned.push({ ev, col: cols.length - 1 });
             }
-            items.push({ ev, col: placedCol });
           }
           const totalCols = cols.length;
-          for (const item of items) {
-            positioned.push({
-              ev: item.ev,
-              col: item.col,
-              totalCols,
-            });
+          for (const item of positioned.slice(positioned.length - grp.length)) {
+            item.totalCols = totalCols;
           }
         }
         return positioned;
       }
 
-      // ==========================================
-      // 6. レンダリング関数
-      // ==========================================
-      function renderAll() {
-        renderHeader();
-        renderTimeline();
-        renderInbox();
-        renderTemplates();
-        renderSummary();
-        lucide.createIcons();
-      }
-
-      function renderHeader() {
-        const dateObj = parseDate(state.currentDate);
-        const labelEl = document.getElementById('currentDateLabel');
-        if (state.viewMode === 'day') {
-          const w = WEEKDAYS_JA[dateObj.getDay()];
-          labelEl.textContent = `${dateObj.getFullYear()}年${dateObj.getMonth() + 1}月${dateObj.getDate()}日(${w})`;
-        } else {
-          const weekDates = getWeekDates(state.currentDate);
-          const s = parseDate(weekDates[0]);
-          const e = parseDate(weekDates[6]);
-          labelEl.textContent = `${s.getFullYear()}年${s.getMonth() + 1}/${s.getDate()} 〜 ${e.getMonth() + 1}/${e.getDate()}`;
-        }
-
-        document.getElementById('datePicker').value = state.currentDate;
-
-        // 1日/週間ボタン状態
-        const dayBtn = document.getElementById('viewDayBtn');
-        const weekBtn = document.getElementById('viewWeekBtn');
-        if (state.viewMode === 'day') {
-          dayBtn.className = 'px-2.5 py-1 rounded-lg bg-white text-blue-600 shadow-sm font-semibold transition';
-          weekBtn.className = 'px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-700 transition';
-        } else {
-          weekBtn.className = 'px-2.5 py-1 rounded-lg bg-white text-blue-600 shadow-sm font-semibold transition';
-          dayBtn.className = 'px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-700 transition';
-        }
-
-        // 時間帯表示
-        document.getElementById('hoursLabel').textContent = state.startHour === 0 ? '0:00〜24:00' : '6:00〜24:00';
-      }
-
       function renderTimeline() {
-        const dates = state.viewMode === 'day' ? [state.currentDate] : getWeekDates(state.currentDate);
-        const todayStr = formatDate(new Date());
-        const totalHours = 24 - state.startHour;
-        const totalHeight = totalHours * HOUR_HEIGHT;
+        applyVisualSettings();
+        const s = state.settings;
+        const startMin = s.startHour * 60;
+        const endMin = s.endHour * 60;
+        const totalHours = s.endHour - s.startHour;
+        const totalHeight = totalHours * s.hourHeight;
+        const ppm = pxPerMin();
+        const dates = getVisibleDates();
+        const todayKey = toDateKey(new Date());
 
-        // 1. ヘッダー列の描画
-        const headerCols = document.getElementById('timelineHeaderCols');
-        headerCols.style.gridTemplateColumns = `repeat(${dates.length}, minmax(0, 1fr))`;
-        headerCols.innerHTML = dates.map(dStr => {
-          const d = parseDate(dStr);
-          const w = WEEKDAYS_JA[d.getDay()];
-          const isToday = dStr === todayStr;
-          const isSun = d.getDay() === 0;
-          const isSat = d.getDay() === 6;
-          const dayColor = isSun ? 'text-rose-500' : isSat ? 'text-blue-500' : 'text-slate-500';
-          return `
-            <div class="py-2 px-1 text-center border-r border-slate-200/80 last:border-r-0 ${isToday ? 'bg-blue-50/50' : ''}">
-              <div class="text-[11px] font-medium ${dayColor}">${w}</div>
-              <div class="mt-0.5 inline-flex items-center justify-center w-7 h-7 rounded-full text-sm font-bold ${isToday ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700'}">
-                ${d.getDate()}
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        // 2. 左側の時間軸描画
-        const timeAxis = document.getElementById('timeAxisCol');
-        timeAxis.style.height = `${totalHeight}px`;
-        let axisHtml = '';
-        for (let h = state.startHour; h < 24; h++) {
-          const top = (h - state.startHour) * HOUR_HEIGHT;
-          axisHtml += `
-            <div class="absolute w-full text-right pr-2 text-[11px] font-medium text-slate-400 -translate-y-2" style="top: ${top}px;">
-              ${h === state.startHour ? '' : `${String(h).padStart(2, '0')}:00`}
-            </div>
-          `;
+        // Date label
+        if (viewMode === 'day') {
+          const d = parseDateKey(currentDate);
+          $('dateLabel').textContent = `${d.getMonth() + 1}月${d.getDate()}日(${WEEKDAYS[d.getDay()]})`;
+        } else {
+          const d1 = parseDateKey(dates[0]);
+          const d2 = parseDateKey(dates[6]);
+          $('dateLabel').textContent = `${d1.getMonth() + 1}/${d1.getDate()} - ${d2.getMonth() + 1}/${d2.getDate()}`;
         }
-        timeAxis.innerHTML = axisHtml;
 
-        // 3. 日付ごとの縦カラム描画
-        const colsContainer = document.getElementById('dayColumnsContainer');
-        colsContainer.style.gridTemplateColumns = `repeat(${dates.length}, minmax(0, 1fr))`;
-        colsContainer.style.height = `${totalHeight}px`;
-        colsContainer.innerHTML = '';
+        $('modeDayBtn').classList.toggle('active', viewMode === 'day');
+        $('modeWeekBtn').classList.toggle('active', viewMode === 'week');
+        timelineInner.classList.toggle('week-mode', viewMode === 'week');
 
-        dates.forEach(dStr => {
-          const col = document.createElement('div');
-          col.className = 'day-column relative border-r border-slate-200/80 last:border-r-0 timeline-grid-bg';
-          col.dataset.date = dStr;
-          col.style.height = `${totalHeight}px`;
+        // Time axis
+        axisBody.style.height = `${totalHeight}px`;
+        axisBody.innerHTML = '';
+        for (let h = s.startHour; h <= s.endHour; h++) {
+          const lbl = document.createElement('div');
+          lbl.className = 'axis-label';
+          lbl.style.top = `${(h - s.startHour) * s.hourHeight}px`;
+          if (h === s.startHour) lbl.style.transform = 'translateY(2px)';
+          if (h === s.endHour) lbl.style.transform = 'translateY(-100%)';
+          lbl.textContent = `${String(h).padStart(2, '0')}:00`;
+          axisBody.appendChild(lbl);
+        }
 
-          // その日の予定を取得・レイアウト計算
-          const dayEvents = state.events.filter(ev => ev.date === dStr);
-          const laidOut = layoutOverlappingEvents(dayEvents);
-
-          laidOut.forEach(({ ev, col: colIdx, totalCols }) => {
-            const visibleStart = Math.max(ev.startMin, state.startHour * 60);
-            const visibleEnd = Math.min(ev.endMin, 1440);
-            if (visibleEnd <= state.startHour * 60) return;
-
-            const topPx = visibleStart - state.startHour * 60;
-            const heightPx = Math.max(15, visibleEnd - visibleStart);
-            const cat = CATEGORIES[ev.category] || CATEGORIES.focus;
-
-            const widthPct = 100 / totalCols;
-            const leftPct = colIdx * widthPct;
-
-            const block = document.createElement('div');
-            block.className = `event-block absolute rounded-xl border-l-4 px-2 py-1 overflow-hidden cursor-grab shadow-sm ${cat.bg} ${cat.border} ${ev.completed ? 'opacity-65' : ''}`;
-            block.dataset.eventId = ev.id;
-            block.style.top = `${topPx + 1}px`;
-            block.style.height = `${heightPx - 2}px`;
-            block.style.left = `calc(${leftPct}% + 2px)`;
-            block.style.width = `calc(${widthPct}% - 4px)`;
-            block.style.zIndex = 10 + colIdx;
-
-            const isShort = heightPx < 34;
-            const timeLabel = `${minutesToTime(ev.startMin)}-${minutesToTime(ev.endMin)}`;
-
-            block.innerHTML = `
-              <div class="flex items-start gap-1.5 h-full">
-                <input type="checkbox" class="event-check mt-0.5 w-3.5 h-3.5 rounded border-slate-300 text-blue-600 focus:ring-0 cursor-pointer shrink-0"
-                  data-event-id="${ev.id}" ${ev.completed ? 'checked' : ''} title="完了切替" />
-                <div class="min-w-0 flex-1 leading-tight">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="text-xs font-bold truncate ${cat.text} ${ev.completed ? 'line-through' : ''}">${escapeHtml(ev.title)}</span>
-                    ${isShort ? `<span class="text-[10px] ${cat.subtext} opacity-80 shrink-0">${timeLabel}</span>` : ''}
-                  </div>
-                  ${!isShort ? `<div class="text-[10px] font-medium ${cat.subtext} mt-0.5">${timeLabel}</div>` : ''}
-                  ${heightPx >= 54 && ev.memo ? `<div class="text-[10px] text-slate-600 mt-1 line-clamp-2">${escapeHtml(ev.memo)}</div>` : ''}
-                </div>
-              </div>
-              <!-- 下端リサイズハンドル -->
-              <div class="resize-handle absolute bottom-0 left-0 right-0 h-2.5 cursor-ns-resize flex items-center justify-center group" data-event-id="${ev.id}">
-                <div class="w-8 h-1 rounded-full bg-slate-400/40 opacity-0 group-hover:opacity-100 transition"></div>
-              </div>
-            `;
-
-            col.appendChild(block);
-          });
-
-          // 現在時刻ライン（今日のみ）
-          if (dStr === todayStr) {
-            const nowLine = document.createElement('div');
-            nowLine.id = 'currentTimeLine';
-            nowLine.className = 'absolute left-0 right-0 z-20 pointer-events-none flex items-center';
-            nowLine.innerHTML = `
-              <div class="w-2.5 h-2.5 rounded-full bg-rose-500 -ml-1.5 shadow-sm"></div>
-              <div class="flex-1 h-[2px] bg-rose-500"></div>
-              <span id="currentTimeBadge" class="text-[10px] font-bold bg-rose-500 text-white px-1.5 py-0.5 rounded-md shadow-sm mr-1"></span>
-            `;
-            col.appendChild(nowLine);
-          }
-
-          // HTML5 ドラッグ＆ドロップ（インボックスからのドロップ受入）
-          col.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            col.classList.add('drop-target-active');
-          });
-          col.addEventListener('dragleave', () => {
-            col.classList.remove('drop-target-active');
-          });
-          col.addEventListener('drop', (e) => {
-            e.preventDefault();
-            col.classList.remove('drop-target-active');
-            const taskId = e.dataTransfer.getData('text/plain');
-            if (!taskId) return;
-            const taskIndex = state.inbox.findIndex(t => t.id === taskId);
-            if (taskIndex === -1) return;
-
-            const rect = col.getBoundingClientRect();
-            const y = e.clientY - rect.top;
-            const startMin = Math.max(0, Math.min(1440 - 15, snapMinutes(y + state.startHour * 60)));
-            const task = state.inbox[taskIndex];
-            const endMin = Math.min(1440, startMin + task.duration);
-
-            state.events.push({
-              id: generateId(),
-              date: dStr,
-              startMin,
-              endMin,
-              title: task.title,
-              category: task.category,
-              memo: '',
-              completed: false,
-            });
-            state.inbox.splice(taskIndex, 1);
-            saveData();
-            renderAll();
-            showToast(`「${task.title}」を ${minutesToTime(startMin)} に配置しました`, 'success');
-          });
-
-          colsContainer.appendChild(col);
-        });
-
-        updateCurrentTimeLine();
-      }
-
-      function updateCurrentTimeLine() {
-        const line = document.getElementById('currentTimeLine');
-        if (!line) return;
+        // Day columns
+        daysContainer.innerHTML = '';
         const now = new Date();
-        const mins = now.getHours() * 60 + now.getMinutes();
-        if (mins < state.startHour * 60) {
-          line.style.display = 'none';
-          return;
-        }
-        line.style.display = 'flex';
-        line.style.top = `${mins - state.startHour * 60}px`;
-        const badge = document.getElementById('currentTimeBadge');
-        if (badge) {
-          badge.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-        }
-      }
+        const nowMin = now.getHours() * 60 + now.getMinutes();
 
-      function renderInbox() {
-        const listEl = document.getElementById('inboxList');
-        if (state.inbox.length === 0) {
-          listEl.innerHTML = `<div class="text-center py-4 text-xs text-slate-400 bg-slate-50/70 rounded-xl border border-dashed border-slate-200">未配置のタスクはありません</div>`;
-          return;
-        }
+        for (const dateKey of dates) {
+          const d = parseDateKey(dateKey);
+          const col = document.createElement('div');
+          col.className = 'day-col' + (dateKey === todayKey ? ' today' : '');
+          col.dataset.date = dateKey;
 
-        listEl.innerHTML = state.inbox.map(task => {
-          const cat = CATEGORIES[task.category] || CATEGORIES.focus;
-          return `
-            <div draggable="true" data-task-id="${task.id}"
-              class="inbox-item group bg-white border border-slate-200 hover:border-blue-300 rounded-xl p-2.5 shadow-sm cursor-grab active:cursor-grabbing transition flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="w-2.5 h-2.5 rounded-full shrink-0 ${cat.dot}"></span>
-                <div class="min-w-0">
-                  <div class="text-xs font-semibold text-slate-700 truncate">${escapeHtml(task.title)}</div>
-                  <div class="text-[10px] text-slate-400">${cat.name} ・ ${task.duration}分</div>
-                </div>
-              </div>
-              <div class="flex items-center gap-1 shrink-0">
-                <button type="button" class="auto-place-btn p-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 transition" data-task-id="${task.id}" title="この日の空き時間に自動配置">
-                  <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
-                </button>
-                <button type="button" class="delete-inbox-btn p-1.5 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-500 transition" data-task-id="${task.id}" title="削除">
-                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                </button>
-              </div>
-            </div>
-          `;
-        }).join('');
+          // Sticky header
+          const header = document.createElement('div');
+          header.className = 'day-header';
 
-        // ドラッグ開始イベント
-        listEl.querySelectorAll('.inbox-item').forEach(el => {
-          el.addEventListener('dragstart', (e) => {
-            e.dataTransfer.setData('text/plain', el.dataset.taskId);
-            e.dataTransfer.effectAllowed = 'move';
-          });
-        });
+          const top = document.createElement('div');
+          top.className = 'day-header-top';
+          const badge = document.createElement('span');
+          badge.className = 'day-badge';
+          badge.textContent = `${d.getMonth() + 1}/${d.getDate()}(${WEEKDAYS[d.getDay()]})`;
+          top.appendChild(badge);
+          header.appendChild(top);
 
-        // 自動配置ボタン
-        listEl.querySelectorAll('.auto-place-btn').forEach(btn => {
-          btn.addEventListener('click', () => autoPlaceTask(btn.dataset.taskId));
-        });
+          const zh = document.createElement('div');
+          zh.className = 'zone-headers';
+          const zhC = document.createElement('div');
+          zhC.className = 'zh-create';
+          zhC.textContent = '↓ 作成';
+          const zhS = document.createElement('div');
+          zhS.className = 'zh-scroll';
+          zhS.textContent = '↕ スクロール';
+          zh.appendChild(zhC);
+          zh.appendChild(zhS);
+          header.appendChild(zh);
 
-        // 削除ボタン
-        listEl.querySelectorAll('.delete-inbox-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.inbox = state.inbox.filter(t => t.id !== btn.dataset.taskId);
-            saveData();
-            renderInbox();
-          });
-        });
-      }
+          col.appendChild(header);
 
-      // 空き時間に自動配置するロジック
-      function autoPlaceTask(taskId) {
-        const idx = state.inbox.findIndex(t => t.id === taskId);
-        if (idx === -1) return;
-        const task = state.inbox[idx];
-        const targetDate = state.currentDate;
-        const dayEvents = state.events.filter(e => e.date === targetDate);
+          // Day body
+          const body = document.createElement('div');
+          body.className = 'day-body';
+          body.style.height = `${totalHeight}px`;
+          body.dataset.date = dateKey;
 
-        // 6:00〜23:45の間で空いている最初のスロットを探す（見つからなければ0:00〜）
-        const searchRanges = [
-          [360, 1440],
-          [0, 360],
-        ];
+          // Split zones
+          const createZone = document.createElement('div');
+          createZone.className = 'create-zone';
+          createZone.dataset.date = dateKey;
+          body.appendChild(createZone);
 
-        let foundStart = -1;
-        for (const [rangeStart, rangeEnd] of searchRanges) {
-          for (let t = rangeStart; t + task.duration <= rangeEnd; t += STEP_MINUTES) {
-            const overlaps = dayEvents.some(ev => t < ev.endMin && (t + task.duration) > ev.startMin);
-            if (!overlaps) {
-              foundStart = t;
-              break;
-            }
+          const scrollZone = document.createElement('div');
+          scrollZone.className = 'scroll-zone';
+          body.appendChild(scrollZone);
+
+          // Grid lines
+          const grid = document.createElement('div');
+          grid.className = 'grid-layer';
+          for (let h = s.startHour; h < s.endHour; h++) {
+            const lineH = document.createElement('div');
+            lineH.className = 'grid-line-hour';
+            lineH.style.top = `${(h - s.startHour) * s.hourHeight}px`;
+            grid.appendChild(lineH);
+
+            const lineHalf = document.createElement('div');
+            lineHalf.className = 'grid-line-half';
+            lineHalf.style.top = `${(h - s.startHour + 0.5) * s.hourHeight}px`;
+            grid.appendChild(lineHalf);
           }
-          if (foundStart !== -1) break;
+          body.appendChild(grid);
+
+          // Now line
+          if (dateKey === todayKey && nowMin >= startMin && nowMin <= endMin) {
+            const nowLine = document.createElement('div');
+            nowLine.className = 'now-line';
+            nowLine.style.top = `${(nowMin - startMin) * ppm}px`;
+            body.appendChild(nowLine);
+          }
+
+          // Events
+          const dayEvents = state.events.filter(ev => ev.date === dateKey && ev.end > startMin && ev.start < endMin);
+          const layout = layoutOverlaps(dayEvents);
+
+          for (const { ev, col: cIdx, totalCols } of layout) {
+            const cat = catMap[ev.category] || catMap.other;
+            const visStart = Math.max(ev.start, startMin);
+            const visEnd = Math.min(ev.end, endMin);
+            const topPx = (visStart - startMin) * ppm;
+            const heightPx = Math.max(18, (visEnd - visStart) * ppm - 1);
+
+            const card = document.createElement('div');
+            card.className = 'event-card' + (ev.done ? ' done' : '') + (heightPx < 34 ? ' compact' : '');
+            card.dataset.id = ev.id;
+            card.style.top = `${topPx}px`;
+            card.style.height = `${heightPx}px`;
+            const gap = 4;
+            const widthPct = 100 / totalCols;
+            card.style.left = `calc(${widthPct * cIdx}% + ${gap}px)`;
+            card.style.width = `calc(${widthPct}% - ${gap * 2}px)`;
+            card.style.setProperty('--ev-color', cat.color);
+            card.style.setProperty('--ev-bg', cat.bg);
+            card.style.setProperty('--ev-text', cat.text);
+
+            const moveHandle = document.createElement('div');
+            moveHandle.className = 'ev-move-handle';
+            moveHandle.dataset.id = ev.id;
+            moveHandle.title = 'つかんで移動';
+            moveHandle.textContent = '⋮⋮';
+            card.appendChild(moveHandle);
+
+            const content = document.createElement('div');
+            content.className = 'ev-content';
+            const timeDiv = document.createElement('div');
+            timeDiv.className = 'ev-time';
+            timeDiv.textContent = `${minToTime(ev.start)} - ${minToTime(ev.end)}`;
+            const titleDiv = document.createElement('div');
+            titleDiv.className = 'ev-title';
+            titleDiv.textContent = ev.title || '(無題)';
+            content.appendChild(timeDiv);
+            content.appendChild(titleDiv);
+            content.addEventListener('click', () => openEventModal({ event: ev }));
+            card.appendChild(content);
+
+            const resizeHandle = document.createElement('div');
+            resizeHandle.className = 'ev-resize-handle';
+            resizeHandle.dataset.id = ev.id;
+            card.appendChild(resizeHandle);
+
+            body.appendChild(card);
+          }
+
+          col.appendChild(body);
+          daysContainer.appendChild(col);
         }
 
-        if (foundStart === -1) {
-          showToast('この日に十分な空き時間が見つかりませんでした', 'error');
+        renderSidebar();
+      }
+
+      function renderSidebar() {
+        // Tasks
+        const list = $('taskList');
+        list.innerHTML = '';
+        if (state.tasks.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-note';
+          empty.textContent = '未配置のタスクはありません';
+          list.appendChild(empty);
+        } else {
+          for (const task of state.tasks) {
+            const cat = catMap[task.category] || catMap.other;
+            const item = document.createElement('div');
+            item.className = 'task-item';
+            item.style.borderLeftColor = cat.color;
+
+            const info = document.createElement('div');
+            info.className = 'task-info';
+            const name = document.createElement('div');
+            name.className = 'task-name';
+            name.textContent = task.title;
+            const meta = document.createElement('div');
+            meta.className = 'task-meta';
+            meta.textContent = `${formatDuration(task.duration)} ・ ${cat.name}`;
+            info.appendChild(name);
+            info.appendChild(meta);
+
+            const autoBtn = document.createElement('button');
+            autoBtn.className = 'mini-btn accent';
+            autoBtn.title = '空き時間に自動配置';
+            autoBtn.textContent = '配置';
+            autoBtn.addEventListener('click', () => autoPlaceTask(task.id));
+
+            const delBtn = document.createElement('button');
+            delBtn.className = 'mini-btn';
+            delBtn.textContent = '×';
+            delBtn.addEventListener('click', () => {
+              state.tasks = state.tasks.filter(t => t.id !== task.id);
+              saveData();
+              renderSidebar();
+            });
+
+            item.appendChild(info);
+            item.appendChild(autoBtn);
+            item.appendChild(delBtn);
+            list.appendChild(item);
+          }
+        }
+
+        // Templates
+        const tplList = $('templateList');
+        tplList.innerHTML = '';
+        if (state.templates.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-note';
+          empty.textContent = 'よく使う1日を保存できます';
+          tplList.appendChild(empty);
+        } else {
+          for (const tpl of state.templates) {
+            const item = document.createElement('div');
+            item.className = 'task-item';
+            item.style.borderLeftColor = '#64748b';
+
+            const info = document.createElement('div');
+            info.className = 'task-info';
+            const name = document.createElement('div');
+            name.className = 'task-name';
+            name.textContent = tpl.name;
+            const meta = document.createElement('div');
+            meta.className = 'task-meta';
+            meta.textContent = `${tpl.items.length}件の予定`;
+            info.appendChild(name);
+            info.appendChild(meta);
+
+            const applyBtn = document.createElement('button');
+            applyBtn.className = 'mini-btn accent';
+            applyBtn.textContent = '適用';
+            applyBtn.addEventListener('click', () => applyTemplate(tpl.id));
+
+            const delBtn = document.createElement('button');
+            delBtn.className = 'mini-btn';
+            delBtn.textContent = '×';
+            delBtn.addEventListener('click', () => {
+              state.templates = state.templates.filter(t => t.id !== tpl.id);
+              saveData();
+              renderSidebar();
+            });
+
+            item.appendChild(info);
+            item.appendChild(applyBtn);
+            item.appendChild(delBtn);
+            tplList.appendChild(item);
+          }
+        }
+
+        // Summary
+        const dates = getVisibleDates();
+        $('summaryTitle').textContent = viewMode === 'day' ? 'この日の時間バランス' : 'この週の時間バランス';
+        const totals = {};
+        let grandTotal = 0;
+        for (const ev of state.events) {
+          if (!dates.includes(ev.date)) continue;
+          const dur = Math.max(0, ev.end - ev.start);
+          totals[ev.category] = (totals[ev.category] || 0) + dur;
+          grandTotal += dur;
+        }
+        $('summaryTotal').textContent = formatDuration(grandTotal);
+
+        const bars = $('summaryBars');
+        bars.innerHTML = '';
+        if (grandTotal === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-note';
+          empty.textContent = 'まだ予定がありません';
+          bars.appendChild(empty);
+        } else {
+          for (const cat of CATEGORIES) {
+            const min = totals[cat.id] || 0;
+            if (min === 0) continue;
+            const pct = Math.round((min / grandTotal) * 100);
+            const row = document.createElement('div');
+            row.className = 'summary-row';
+            const head = document.createElement('div');
+            head.className = 'summary-head';
+            const left = document.createElement('span');
+            left.textContent = cat.name;
+            const right = document.createElement('span');
+            right.textContent = `${formatDuration(min)} (${pct}%)`;
+            head.appendChild(left);
+            head.appendChild(right);
+            const track = document.createElement('div');
+            track.className = 'bar-track';
+            const fill = document.createElement('div');
+            fill.className = 'bar-fill';
+            fill.style.width = `${pct}%`;
+            fill.style.background = cat.color;
+            track.appendChild(fill);
+            row.appendChild(head);
+            row.appendChild(track);
+            bars.appendChild(row);
+          }
+        }
+      }
+
+      // Pointer / Touch Drag Logic
+      function getSnappedMin(clientY, bodyEl) {
+        const rect = bodyEl.getBoundingClientRect();
+        const startMin = state.settings.startHour * 60;
+        const endMin = state.settings.endHour * 60;
+        const y = clamp(clientY - rect.top, 0, rect.height);
+        const rawMin = startMin + y / pxPerMin();
+        return clamp(Math.round(rawMin / 15) * 15, startMin, endMin);
+      }
+
+      function findDayBodyByX(clientX) {
+        const bodies = daysContainer.querySelectorAll('.day-body');
+        for (const b of bodies) {
+          const r = b.getBoundingClientRect();
+          if (clientX >= r.left && clientX <= r.right) return b;
+        }
+        return null;
+      }
+
+      function buildArrowPreview(bodyEl) {
+        const el = document.createElement('div');
+        el.className = 'drag-preview';
+        el.innerHTML = `
+          <div class="drag-preview-band"></div>
+          <div class="drag-arrow-wrap">
+            <div class="drag-arrow-dot"></div>
+            <div class="drag-arrow-shaft"></div>
+            <div class="drag-arrow-head"></div>
+          </div>
+          <div class="drag-badge"></div>
+        `;
+        bodyEl.appendChild(el);
+        return el;
+      }
+
+      function updateArrowPreview() {
+        const ds = dragState;
+        if (!ds || ds.type !== 'create') return;
+        const startMin = state.settings.startHour * 60;
+        const ppm = pxPerMin();
+        const topMin = Math.min(ds.anchorMin, ds.currMin);
+        const botMin = Math.max(ds.anchorMin, ds.currMin);
+        const minSpan = Math.max(15, botMin - topMin);
+        const displayEnd = topMin + minSpan;
+
+        ds.preview.style.top = `${(topMin - startMin) * ppm}px`;
+        ds.preview.style.height = `${minSpan * ppm}px`;
+
+        const wrap = ds.preview.querySelector('.drag-arrow-wrap');
+        wrap.classList.toggle('up', ds.currMin < ds.anchorMin);
+
+        const badge = ds.preview.querySelector('.drag-badge');
+        badge.textContent = `${minToTime(topMin)} → ${minToTime(displayEnd)} (${formatDuration(minSpan)})`;
+      }
+
+      // Guard touchmove ONLY for left creation zone & drag handles
+      daysContainer.addEventListener('touchmove', (e) => {
+        if (dragState || e.target.closest('.create-zone, .ev-move-handle, .ev-resize-handle')) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      daysContainer.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+
+        const createZone = e.target.closest('.create-zone');
+        if (createZone) {
+          e.preventDefault();
+          const bodyEl = createZone.closest('.day-body');
+          const anchorMin = getSnappedMin(e.clientY, bodyEl);
+          const preview = buildArrowPreview(bodyEl);
+          dragState = {
+            type: 'create',
+            pointerId: e.pointerId,
+            date: bodyEl.dataset.date,
+            bodyEl,
+            anchorMin,
+            currMin: Math.min(state.settings.endHour * 60, anchorMin + 15),
+            startY: e.clientY,
+            moved: false,
+            preview
+          };
+          updateArrowPreview();
+          return;
+        }
+
+        const moveHandle = e.target.closest('.ev-move-handle');
+        if (moveHandle) {
+          e.preventDefault();
+          const ev = state.events.find(x => x.id === moveHandle.dataset.id);
+          if (!ev) return;
+          const bodyEl = moveHandle.closest('.day-body');
+          const card = moveHandle.closest('.event-card');
+          const grabMin = getSnappedMin(e.clientY, bodyEl);
+          dragState = {
+            type: 'move',
+            pointerId: e.pointerId,
+            ev,
+            card,
+            origDate: ev.date,
+            origStart: ev.start,
+            origEnd: ev.end,
+            offsetMin: grabMin - ev.start,
+            targetDate: ev.date,
+            newStart: ev.start,
+            newEnd: ev.end
+          };
+          card.style.opacity = '0.82';
+          card.style.zIndex = '18';
+          return;
+        }
+
+        const resizeHandle = e.target.closest('.ev-resize-handle');
+        if (resizeHandle) {
+          e.preventDefault();
+          const ev = state.events.find(x => x.id === resizeHandle.dataset.id);
+          if (!ev) return;
+          const bodyEl = resizeHandle.closest('.day-body');
+          const card = resizeHandle.closest('.event-card');
+          dragState = {
+            type: 'resize',
+            pointerId: e.pointerId,
+            ev,
+            card,
+            bodyEl,
+            newEnd: ev.end
+          };
+          card.style.zIndex = '18';
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+
+        if (dragState.type === 'create') {
+          if (Math.abs(e.clientY - dragState.startY) >= 6) dragState.moved = true;
+          let m = getSnappedMin(e.clientY, dragState.bodyEl);
+          if (m === dragState.anchorMin) {
+            m = Math.min(state.settings.endHour * 60, dragState.anchorMin + 15);
+          }
+          dragState.currMin = m;
+          updateArrowPreview();
+        } else if (dragState.type === 'move') {
+          const targetBody = findDayBodyByX(e.clientX) || daysContainer.querySelector(`.day-body[data-date="${dragState.targetDate}"]`);
+          if (!targetBody) return;
+          const dur = dragState.origEnd - dragState.origStart;
+          const minBound = state.settings.startHour * 60;
+          const maxBound = state.settings.endHour * 60;
+          const newStart = clamp(getSnappedMin(e.clientY, targetBody) - dragState.offsetMin, minBound, maxBound - dur);
+          dragState.newStart = newStart;
+          dragState.newEnd = newStart + dur;
+          dragState.targetDate = targetBody.dataset.date;
+          if (dragState.card.parentElement !== targetBody) {
+            targetBody.appendChild(dragState.card);
+          }
+          dragState.card.style.top = `${(newStart - minBound) * pxPerMin()}px`;
+          const timeDiv = dragState.card.querySelector('.ev-time');
+          if (timeDiv) timeDiv.textContent = `${minToTime(newStart)} - ${minToTime(newStart + dur)}`;
+        } else if (dragState.type === 'resize') {
+          const minBound = state.settings.startHour * 60;
+          const maxBound = state.settings.endHour * 60;
+          const newEnd = clamp(getSnappedMin(e.clientY, dragState.bodyEl), dragState.ev.start + 15, maxBound);
+          dragState.newEnd = newEnd;
+          const visStart = Math.max(dragState.ev.start, minBound);
+          dragState.card.style.height = `${Math.max(18, (newEnd - visStart) * pxPerMin() - 1)}px`;
+          const timeDiv = dragState.card.querySelector('.ev-time');
+          if (timeDiv) timeDiv.textContent = `${minToTime(dragState.ev.start)} - ${minToTime(newEnd)}`;
+        }
+      });
+
+      function endDrag(e, canceled) {
+        if (!dragState || (e && e.pointerId !== dragState.pointerId)) return;
+        const ds = dragState;
+        dragState = null;
+
+        if (ds.type === 'create') {
+          if (ds.preview && ds.preview.parentElement) ds.preview.remove();
+          if (!canceled && ds.moved) {
+            const topMin = Math.min(ds.anchorMin, ds.currMin);
+            const botMin = Math.max(ds.anchorMin, ds.currMin);
+            const endMin = Math.max(topMin + 15, botMin);
+            openEventModal({ date: ds.date, start: topMin, end: endMin });
+          }
+        } else if (ds.type === 'move') {
+          if (!canceled) {
+            ds.ev.date = ds.targetDate;
+            ds.ev.start = ds.newStart;
+            ds.ev.end = ds.newEnd;
+            saveData();
+          }
+          renderTimeline();
+        } else if (ds.type === 'resize') {
+          if (!canceled) {
+            ds.ev.end = ds.newEnd;
+            saveData();
+          }
+          renderTimeline();
+        }
+      }
+
+      window.addEventListener('pointerup', (e) => endDrag(e, false));
+      window.addEventListener('pointercancel', (e) => endDrag(e, true));
+
+      // Event Modal
+      function renderCategoryChips() {
+        const grid = $('evCatGrid');
+        grid.innerHTML = '';
+        for (const cat of CATEGORIES) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cat-chip' + (selectedCategory === cat.id ? ' selected' : '');
+          btn.style.setProperty('--chip-color', cat.color);
+          btn.style.setProperty('--chip-bg', cat.bg);
+          btn.style.setProperty('--chip-text', cat.text);
+          const dot = document.createElement('span');
+          dot.className = 'cat-dot';
+          dot.style.background = cat.color;
+          btn.appendChild(dot);
+          btn.appendChild(document.createTextNode(cat.name));
+          btn.addEventListener('click', () => {
+            selectedCategory = cat.id;
+            renderCategoryChips();
+          });
+          grid.appendChild(btn);
+        }
+      }
+
+      function openEventModal({ event = null, date = null, start = 9 * 60, end = 10 * 60 } = {}) {
+        deleteArmed = false;
+        $('evError').textContent = '';
+        if (event) {
+          editingEventId = event.id;
+          $('eventModalTitle').textContent = '予定を編集';
+          $('evTitle').value = event.title;
+          $('evDate').value = event.date;
+          $('evStart').value = minToTime(event.start);
+          $('evEnd').value = minToTime(event.end);
+          $('evNote').value = event.note || '';
+          $('evDone').checked = Boolean(event.done);
+          $('evDoneWrap').style.display = 'flex';
+          selectedCategory = event.category || 'work';
+          $('evDeleteBtn').style.display = 'inline-flex';
+          $('evDeleteBtn').textContent = '削除';
+        } else {
+          editingEventId = null;
+          $('eventModalTitle').textContent = '予定を追加';
+          $('evTitle').value = '';
+          $('evDate').value = date || currentDate;
+          $('evStart').value = minToTime(start);
+          $('evEnd').value = minToTime(Math.min(24 * 60, end));
+          $('evNote').value = '';
+          $('evDone').checked = false;
+          $('evDoneWrap').style.display = 'none';
+          selectedCategory = 'work';
+          $('evDeleteBtn').style.display = 'none';
+        }
+        renderCategoryChips();
+        $('eventModal').classList.add('open');
+      }
+
+      function closeEventModal() {
+        $('eventModal').classList.remove('open');
+      }
+
+      $('evCancelBtn').addEventListener('click', closeEventModal);
+      $('eventModal').addEventListener('click', (e) => {
+        if (e.target === $('eventModal')) closeEventModal();
+      });
+
+      $('evSaveBtn').addEventListener('click', () => {
+        const title = $('evTitle').value.trim() || '予定';
+        const date = $('evDate').value;
+        const start = timeToMin($('evStart').value);
+        const end = timeToMin($('evEnd').value);
+        const note = $('evNote').value.trim();
+        const done = $('evDone').checked;
+
+        if (!date) {
+          $('evError').textContent = '日付を選んでください';
+          return;
+        }
+        if (end <= start) {
+          $('evError').textContent = '終了時刻は開始時刻より後にしてください';
+          return;
+        }
+
+        if (editingEventId) {
+          const ev = state.events.find(x => x.id === editingEventId);
+          if (ev) {
+            ev.title = title;
+            ev.date = date;
+            ev.start = start;
+            ev.end = end;
+            ev.category = selectedCategory;
+            ev.note = note;
+            ev.done = done;
+          }
+          showToast('予定を更新しました');
+        } else {
+          state.events.push({
+            id: uid(),
+            title,
+            date,
+            start,
+            end,
+            category: selectedCategory,
+            note,
+            done: false
+          });
+          showToast('予定を追加しました');
+        }
+        saveData();
+        closeEventModal();
+        renderTimeline();
+      });
+
+      $('evDeleteBtn').addEventListener('click', () => {
+        if (!editingEventId) return;
+        if (!deleteArmed) {
+          deleteArmed = true;
+          $('evDeleteBtn').textContent = '本当に削除？';
+          return;
+        }
+        state.events = state.events.filter(x => x.id !== editingEventId);
+        saveData();
+        closeEventModal();
+        renderTimeline();
+        showToast('予定を削除しました');
+      });
+
+      // Tasks
+      const taskCatSelect = $('newTaskCategory');
+      for (const cat of CATEGORIES) {
+        const opt = document.createElement('option');
+        opt.value = cat.id;
+        opt.textContent = cat.name;
+        taskCatSelect.appendChild(opt);
+      }
+
+      $('addTaskBtn').addEventListener('click', () => {
+        const title = $('newTaskTitle').value.trim();
+        if (!title) {
+          showToast('タスク名を入力してください');
+          return;
+        }
+        state.tasks.push({
+          id: uid(),
+          title,
+          duration: Number($('newTaskDuration').value),
+          category: taskCatSelect.value
+        });
+        $('newTaskTitle').value = '';
+        saveData();
+        renderSidebar();
+      });
+
+      function autoPlaceTask(taskId) {
+        const task = state.tasks.find(t => t.id === taskId);
+        if (!task) return;
+        const targetDate = currentDate;
+        const dayEvents = state.events
+          .filter(e => e.date === targetDate)
+          .sort((a, b) => a.start - b.start);
+
+        const now = new Date();
+        let cursor = Math.max(state.settings.startHour * 60, 9 * 60);
+        if (targetDate === toDateKey(now)) {
+          cursor = Math.max(state.settings.startHour * 60, Math.ceil((now.getHours() * 60 + now.getMinutes()) / 15) * 15);
+        }
+        const limit = state.settings.endHour * 60;
+
+        for (const ev of dayEvents) {
+          if (cursor + task.duration <= ev.start) break;
+          if (ev.end > cursor) cursor = Math.ceil(ev.end / 15) * 15;
+        }
+
+        if (cursor + task.duration > limit) {
+          showToast('この日の空き時間が足りませんでした');
           return;
         }
 
         state.events.push({
-          id: generateId(),
+          id: uid(),
           date: targetDate,
-          startMin: foundStart,
-          endMin: foundStart + task.duration,
+          start: cursor,
+          end: cursor + task.duration,
           title: task.title,
           category: task.category,
-          memo: '',
-          completed: false,
+          note: '',
+          done: false
         });
-        state.inbox.splice(idx, 1);
+        state.tasks = state.tasks.filter(t => t.id !== taskId);
         saveData();
-        renderAll();
-        showToast(`「${task.title}」を ${minutesToTime(foundStart)} に自動配置しました`, 'success');
+        renderTimeline();
+        appEl.classList.remove('sidebar-open');
+        showToast(`${minToTime(cursor)} に配置しました`);
       }
 
-      function renderTemplates() {
-        const listEl = document.getElementById('templateList');
-        if (state.templates.length === 0) {
-          listEl.innerHTML = `<div class="text-[11px] text-slate-400 py-1">保存されたテンプレートはありません</div>`;
+      // Templates
+      $('saveTemplateBtn').addEventListener('click', () => {
+        const dayEvents = state.events.filter(e => e.date === currentDate);
+        if (dayEvents.length === 0) {
+          showToast('表示中の日に予定がありません');
           return;
         }
-        listEl.innerHTML = state.templates.map(tpl => `
-          <div class="flex items-center justify-between gap-1.5 bg-slate-50 border border-slate-200/80 rounded-xl px-2.5 py-2">
-            <button type="button" class="apply-tpl-btn flex-1 text-left text-xs font-medium text-slate-700 hover:text-blue-600 truncate transition" data-tpl-id="${tpl.id}" title="クリックして適用">
-              ${escapeHtml(tpl.name)} <span class="text-[10px] text-slate-400">(${tpl.items.length}件)</span>
-            </button>
-            <button type="button" class="delete-tpl-btn p-1 text-slate-400 hover:text-rose-500 rounded-lg transition" data-tpl-id="${tpl.id}" title="削除">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-        `).join('');
+        $('tplName').value = '';
+        $('tplError').textContent = '';
+        $('templateModal').classList.add('open');
+      });
 
-        listEl.querySelectorAll('.apply-tpl-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const tpl = state.templates.find(t => t.id === btn.dataset.tplId);
-            if (!tpl) return;
-            openConfirmModal(
-              'テンプレートを適用',
-              `「${tpl.name}」を ${state.currentDate} に適用しますか？（この日の既存の予定は置き換わります）`,
-              () => {
-                state.events = state.events.filter(e => e.date !== state.currentDate);
-                tpl.items.forEach(item => {
-                  state.events.push({
-                    id: generateId(),
-                    date: state.currentDate,
-                    startMin: item.startMin,
-                    endMin: item.endMin,
-                    title: item.title,
-                    category: item.category,
-                    memo: item.memo || '',
-                    completed: false,
-                  });
-                });
-                saveData();
-                renderAll();
-                showToast(`「${tpl.name}」を適用しました`, 'success');
-              }
-            );
-          });
-        });
+      $('tplCancelBtn').addEventListener('click', () => $('templateModal').classList.remove('open'));
+      $('templateModal').addEventListener('click', (e) => {
+        if (e.target === $('templateModal')) $('templateModal').classList.remove('open');
+      });
 
-        listEl.querySelectorAll('.delete-tpl-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.templates = state.templates.filter(t => t.id !== btn.dataset.tplId);
-            saveData();
-            renderTemplates();
-            lucide.createIcons();
-            showToast('テンプレートを削除しました');
-          });
-        });
-      }
-
-      function renderSummary() {
-        const dates = state.viewMode === 'day' ? [state.currentDate] : getWeekDates(state.currentDate);
-        const targetEvents = state.events.filter(e => dates.includes(e.date));
-        const maxHours = dates.length * 24;
-
-        document.getElementById('summaryTitle').textContent = state.viewMode === 'day' ? 'この日のバランス' : '今週のバランス';
-
-        const totalCount = targetEvents.length;
-        const completedCount = targetEvents.filter(e => e.completed).length;
-        document.getElementById('summaryCompletion').textContent = `${completedCount} / ${totalCount} 完了`;
-
-        const catMins = {};
-        Object.keys(CATEGORIES).forEach(k => (catMins[k] = 0));
-        let totalMins = 0;
-
-        targetEvents.forEach(ev => {
-          const dur = Math.max(0, ev.endMin - ev.startMin);
-          totalMins += dur;
-          if (catMins[ev.category] !== undefined) {
-            catMins[ev.category] += dur;
-          }
-        });
-
-        const totalHours = (totalMins / 60).toFixed(1);
-        document.getElementById('summaryTotalHours').textContent = `${totalHours} / ${maxHours}時間`;
-
-        // 横積みバーグラフ
-        const barEl = document.getElementById('summaryBar');
-        const denom = Math.max(maxHours * 60, totalMins);
-        barEl.innerHTML = Object.values(CATEGORIES).map(cat => {
-          const mins = catMins[cat.id];
-          if (mins <= 0) return '';
-          const pct = (mins / denom) * 100;
-          return `<div style="width: ${pct}%; background-color: ${cat.barColor};" title="${cat.name}: ${(mins / 60).toFixed(1)}時間"></div>`;
-        }).join('');
-
-        // カテゴリ別内訳
-        const breakdownEl = document.getElementById('summaryBreakdown');
-        breakdownEl.innerHTML = Object.values(CATEGORIES).map(cat => {
-          const hrs = (catMins[cat.id] / 60).toFixed(1);
-          return `
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-1.5 truncate">
-                <span class="w-2 h-2 rounded-full shrink-0 ${cat.dot}"></span>
-                <span class="text-slate-600 truncate">${cat.name}</span>
-              </div>
-              <span class="font-semibold text-slate-700">${hrs}h</span>
-            </div>
-          `;
-        }).join('');
-      }
-
-      // ==========================================
-      // 7. タイムライン上のポインター操作（作成・移動・リサイズ）
-      // ==========================================
-      function initTimelineInteractions() {
-        const container = document.getElementById('dayColumnsContainer');
-
-        // チェックボックスのクリック（競合防止）
-        container.addEventListener('change', (e) => {
-          if (e.target.classList.contains('event-check')) {
-            const ev = state.events.find(item => item.id === e.target.dataset.eventId);
-            if (ev) {
-              ev.completed = e.target.checked;
-              saveData();
-              renderAll();
-            }
-          }
-        });
-
-        container.addEventListener('pointerdown', (e) => {
-          // チェックボックス上ならドラッグ開始しない
-          if (e.target.classList.contains('event-check')) return;
-
-          // 1. リサイズハンドル
-          const resizeHandle = e.target.closest('.resize-handle');
-          if (resizeHandle) {
-            e.preventDefault();
-            e.stopPropagation();
-            const ev = state.events.find(item => item.id === resizeHandle.dataset.eventId);
-            if (!ev) return;
-            const blockEl = resizeHandle.closest('.event-block');
-            state.interaction = {
-              type: 'resize',
-              eventId: ev.id,
-              blockEl,
-              startY: e.clientY,
-              origEndMin: ev.endMin,
-              startMin: ev.startMin,
-            };
-            blockEl.classList.add('is-dragging');
-            return;
-          }
-
-          // 2. 既存予定ブロックの移動（またはクリック編集）
-          const blockEl = e.target.closest('.event-block');
-          if (blockEl) {
-            e.preventDefault();
-            const ev = state.events.find(item => item.id === blockEl.dataset.eventId);
-            if (!ev) return;
-            state.interaction = {
-              type: 'move',
-              eventId: ev.id,
-              blockEl,
-              startX: e.clientX,
-              startY: e.clientY,
-              origStartMin: ev.startMin,
-              origEndMin: ev.endMin,
-              origDate: ev.date,
-              hasMoved: false,
-            };
-            return;
-          }
-
-          // 3. 空き時間のドラッグ範囲選択（新規作成）
-          const colEl = e.target.closest('.day-column');
-          if (colEl) {
-            e.preventDefault();
-            const rect = colEl.getBoundingClientRect();
-            const offsetY = e.clientY - rect.top;
-            const anchorMin = Math.max(0, Math.min(1440 - STEP_MINUTES, snapMinutes(offsetY + state.startHour * 60)));
-
-            const ghost = document.createElement('div');
-            ghost.className = 'absolute left-1 right-1 bg-blue-500/20 border-2 border-blue-500 rounded-xl z-30 pointer-events-none px-2 py-1 text-[11px] font-bold text-blue-700';
-            ghost.style.top = `${anchorMin - state.startHour * 60}px`;
-            ghost.style.height = `${STEP_MINUTES}px`;
-            colEl.appendChild(ghost);
-
-            state.interaction = {
-              type: 'create',
-              date: colEl.dataset.date,
-              colEl,
-              ghost,
-              anchorMin,
-              currentStartMin: anchorMin,
-              currentEndMin: Math.min(1440, anchorMin + 60), // 単クリック時はデフォルト60分
-              hasDragged: false,
-              startY: e.clientY,
-            };
-          }
-        });
-
-        window.addEventListener('pointermove', (e) => {
-          const act = state.interaction;
-          if (!act) return;
-
-          if (act.type === 'resize') {
-            const deltaY = e.clientY - act.startY;
-            const newEndMin = Math.max(act.startMin + STEP_MINUTES, Math.min(1440, snapMinutes(act.origEndMin + deltaY)));
-            const visibleStart = Math.max(act.startMin, state.startHour * 60);
-            act.blockEl.style.height = `${Math.max(15, newEndMin - visibleStart) - 2}px`;
-            act.newEndMin = newEndMin;
-          } else if (act.type === 'move') {
-            const dx = e.clientX - act.startX;
-            const dy = e.clientY - act.startY;
-            if (!act.hasMoved && Math.hypot(dx, dy) > 5) {
-              act.hasMoved = true;
-              act.blockEl.classList.add('is-dragging');
-            }
-            if (act.hasMoved) {
-              const duration = act.origEndMin - act.origStartMin;
-              const newStartMin = Math.max(0, Math.min(1440 - duration, snapMinutes(act.origStartMin + dy)));
-              act.newStartMin = newStartMin;
-              act.newEndMin = newStartMin + duration;
-              act.blockEl.style.top = `${newStartMin - state.startHour * 60 + 1}px`;
-
-              // 週間表示時の横移動（別の日付カラム検出）
-              const cols = document.querySelectorAll('.day-column');
-              cols.forEach(c => {
-                const r = c.getBoundingClientRect();
-                if (e.clientX >= r.left && e.clientX <= r.right) {
-                  act.newDate = c.dataset.date;
-                  if (act.blockEl.parentElement !== c) {
-                    c.appendChild(act.blockEl);
-                  }
-                }
-              });
-            }
-          } else if (act.type === 'create') {
-            if (Math.abs(e.clientY - act.startY) > 6) {
-              act.hasDragged = true;
-            }
-            if (act.hasDragged) {
-              const rect = act.colEl.getBoundingClientRect();
-              const offsetY = e.clientY - rect.top;
-              const curMin = Math.max(0, Math.min(1440, snapMinutes(offsetY + state.startHour * 60)));
-              const sMin = Math.min(act.anchorMin, curMin);
-              const eMin = Math.max(act.anchorMin + STEP_MINUTES, Math.max(act.anchorMin, curMin));
-              act.currentStartMin = sMin;
-              act.currentEndMin = Math.min(1440, eMin);
-              act.ghost.style.top = `${sMin - state.startHour * 60}px`;
-              act.ghost.style.height = `${Math.max(STEP_MINUTES, act.currentEndMin - sMin)}px`;
-              act.ghost.textContent = `${minutesToTime(sMin)} 〜 ${minutesToTime(act.currentEndMin)}`;
-            }
-          }
-        });
-
-        window.addEventListener('pointerup', () => {
-          const act = state.interaction;
-          if (!act) return;
-          state.interaction = null;
-
-          if (act.type === 'resize') {
-            act.blockEl.classList.remove('is-dragging');
-            if (act.newEndMin !== undefined && act.newEndMin !== act.origEndMin) {
-              const ev = state.events.find(item => item.id === act.eventId);
-              if (ev) {
-                ev.endMin = act.newEndMin;
-                saveData();
-                renderAll();
-              }
-            }
-          } else if (act.type === 'move') {
-            act.blockEl.classList.remove('is-dragging');
-            const ev = state.events.find(item => item.id === act.eventId);
-            if (!ev) return;
-            if (!act.hasMoved) {
-              // クリックとして扱い、編集モーダルを開く
-              openEventModal(ev);
-            } else {
-              if (act.newStartMin !== undefined) {
-                ev.startMin = act.newStartMin;
-                ev.endMin = act.newEndMin;
-              }
-              if (act.newDate) {
-                ev.date = act.newDate;
-              }
-              saveData();
-              renderAll();
-            }
-          } else if (act.type === 'create') {
-            act.ghost.remove();
-            openEventModal(null, {
-              date: act.date,
-              startMin: act.currentStartMin,
-              endMin: act.currentEndMin,
-            });
-          }
-        });
-      }
-
-      // ==========================================
-      // 8. モーダル制御（予定・テンプレート・データ管理）
-      // ==========================================
-      function populateCategoryControls() {
-        // インボックス用セレクト
-        const inboxSelect = document.getElementById('inboxCategory');
-        inboxSelect.innerHTML = Object.values(CATEGORIES)
-          .map(c => `<option value="${c.id}">${c.name}</option>`)
-          .join('');
-
-        // モーダル用ピッカー
-        const picker = document.getElementById('eventCategoryPicker');
-        picker.innerHTML = Object.values(CATEGORIES).map(c => `
-          <label class="cursor-pointer">
-            <input type="radio" name="eventCategory" value="${c.id}" class="peer sr-only" />
-            <div class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 peer-checked:border-blue-500 peer-checked:bg-blue-50/70 peer-checked:text-blue-700 transition">
-              <span class="w-2.5 h-2.5 rounded-full ${c.dot}"></span>
-              <span class="truncate">${c.name}</span>
-            </div>
-          </label>
-        `).join('');
-      }
-
-      function openEventModal(existingEvent = null, defaults = null) {
-        const modal = document.getElementById('eventModal');
-        const titleEl = document.getElementById('eventModalTitle');
-        const editActions = document.getElementById('editOnlyActions');
-
-        if (existingEvent) {
-          titleEl.textContent = '予定を編集';
-          editActions.classList.remove('hidden');
-          document.getElementById('eventId').value = existingEvent.id;
-          document.getElementById('eventTitle').value = existingEvent.title;
-          document.getElementById('eventDate').value = existingEvent.date;
-          document.getElementById('eventStart').value = minutesToInputTime(existingEvent.startMin);
-          document.getElementById('eventEnd').value = minutesToInputTime(existingEvent.endMin);
-          document.getElementById('eventMemo').value = existingEvent.memo || '';
-          document.getElementById('eventCompleted').checked = !!existingEvent.completed;
-          const radio = document.querySelector(`input[name="eventCategory"][value="${existingEvent.category}"]`);
-          if (radio) radio.checked = true;
-        } else {
-          titleEl.textContent = '予定を作成';
-          editActions.classList.add('hidden');
-          document.getElementById('eventId').value = '';
-          document.getElementById('eventTitle').value = '';
-          document.getElementById('eventDate').value = defaults?.date || state.currentDate;
-          document.getElementById('eventStart').value = minutesToInputTime(defaults?.startMin ?? 540);
-          document.getElementById('eventEnd').value = minutesToInputTime(defaults?.endMin ?? 600);
-          document.getElementById('eventMemo').value = '';
-          document.getElementById('eventCompleted').checked = false;
-          const radio = document.querySelector(`input[name="eventCategory"][value="focus"]`);
-          if (radio) radio.checked = true;
+      $('tplSaveBtn').addEventListener('click', () => {
+        const name = $('tplName').value.trim();
+        if (!name) {
+          $('tplError').textContent = '名前を入力してください';
+          return;
         }
+        const items = state.events
+          .filter(e => e.date === currentDate)
+          .map(({ start, end, title, category, note }) => ({ start, end, title, category, note }));
+        state.templates.push({ id: uid(), name, items });
+        saveData();
+        $('templateModal').classList.remove('open');
+        renderSidebar();
+        showToast('テンプレートを保存しました');
+      });
 
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        setTimeout(() => document.getElementById('eventTitle').focus(), 50);
-      }
-
-      function closeEventModal() {
-        const modal = document.getElementById('eventModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-
-      // ==========================================
-      // 9. イベントリスナー登録
-      // ==========================================
-      function initEventListeners() {
-        // サイドバー開閉
-        const sidebar = document.getElementById('sidebar');
-        const overlay = document.getElementById('sidebarOverlay');
-        const toggleSidebar = () => {
-          if (window.innerWidth < 1024) {
-            const isOpen = !sidebar.classList.contains('-translate-x-full');
-            if (isOpen) {
-              sidebar.classList.add('-translate-x-full');
-              overlay.classList.add('hidden');
-            } else {
-              sidebar.classList.remove('-translate-x-full');
-              overlay.classList.remove('hidden');
-            }
-          } else {
-            state.sidebarOpenDesktop = !state.sidebarOpenDesktop;
-            sidebar.classList.toggle('hidden', !state.sidebarOpenDesktop);
-          }
-        };
-        document.getElementById('toggleSidebarBtn').addEventListener('click', toggleSidebar);
-        document.getElementById('closeSidebarMobileBtn').addEventListener('click', toggleSidebar);
-        overlay.addEventListener('click', toggleSidebar);
-
-        // 日付ナビゲーション
-        document.getElementById('prevBtn').addEventListener('click', () => {
-          state.currentDate = addDays(state.currentDate, state.viewMode === 'day' ? -1 : -7);
-          renderAll();
-        });
-        document.getElementById('nextBtn').addEventListener('click', () => {
-          state.currentDate = addDays(state.currentDate, state.viewMode === 'day' ? 1 : 7);
-          renderAll();
-        });
-        document.getElementById('todayBtn').addEventListener('click', () => {
-          state.currentDate = formatDate(new Date());
-          renderAll();
-        });
-        document.getElementById('datePicker').addEventListener('change', (e) => {
-          if (e.target.value) {
-            state.currentDate = e.target.value;
-            renderAll();
-          }
-        });
-
-        // 表示モード切替
-        document.getElementById('viewDayBtn').addEventListener('click', () => {
-          state.viewMode = 'day';
-          renderAll();
-        });
-        document.getElementById('viewWeekBtn').addEventListener('click', () => {
-          state.viewMode = 'week';
-          renderAll();
-        });
-
-        // 表示時間帯切替
-        document.getElementById('toggleHoursBtn').addEventListener('click', () => {
-          state.startHour = state.startHour === 0 ? 6 : 0;
-          renderAll();
-        });
-
-        // 新規予定追加ボタン
-        document.getElementById('addEventHeaderBtn').addEventListener('click', () => openEventModal());
-
-        // 予定モーダル操作
-        document.getElementById('closeEventModalBtn').addEventListener('click', closeEventModal);
-        document.getElementById('cancelEventModalBtn').addEventListener('click', closeEventModal);
-        document.getElementById('eventForm').addEventListener('submit', (e) => {
-          e.preventDefault();
-          const id = document.getElementById('eventId').value;
-          const title = document.getElementById('eventTitle').value.trim();
-          const date = document.getElementById('eventDate').value;
-          const startMin = timeToMinutes(document.getElementById('eventStart').value);
-          let endMin = timeToMinutes(document.getElementById('eventEnd').value);
-          if (endMin === 1439 && document.getElementById('eventEnd').value === '23:59') endMin = 1440;
-          if (endMin <= startMin) {
-            showToast('終了時間は開始時間より後に設定してください', 'error');
-            return;
-          }
-          const category = document.querySelector('input[name="eventCategory"]:checked')?.value || 'focus';
-          const memo = document.getElementById('eventMemo').value.trim();
-          const completed = document.getElementById('eventCompleted').checked;
-
-          if (id) {
-            const ev = state.events.find(item => item.id === id);
-            if (ev) {
-              Object.assign(ev, { title, date, startMin, endMin, category, memo, completed });
-            }
-            showToast('予定を更新しました', 'success');
-          } else {
-            state.events.push({ id: generateId(), title, date, startMin, endMin, category, memo, completed });
-            showToast('予定を追加しました', 'success');
-          }
-          saveData();
-          closeEventModal();
-          renderAll();
-        });
-
-        // 予定の複製
-        document.getElementById('duplicateEventBtn').addEventListener('click', () => {
-          const id = document.getElementById('eventId').value;
-          const ev = state.events.find(item => item.id === id);
-          if (!ev) return;
-          const dur = ev.endMin - ev.startMin;
-          const nextStart = Math.min(1440 - dur, ev.endMin);
+      function applyTemplate(tplId) {
+        const tpl = state.templates.find(t => t.id === tplId);
+        if (!tpl) return;
+        for (const item of tpl.items) {
           state.events.push({
-            ...ev,
-            id: generateId(),
-            startMin: nextStart,
-            endMin: nextStart + dur,
-            completed: false,
+            id: uid(),
+            date: currentDate,
+            start: item.start,
+            end: item.end,
+            title: item.title,
+            category: item.category,
+            note: item.note || '',
+            done: false
           });
-          saveData();
-          closeEventModal();
-          renderAll();
-          showToast('予定を複製しました', 'success');
-        });
-
-        // 予定の削除
-        document.getElementById('deleteEventBtn').addEventListener('click', () => {
-          const id = document.getElementById('eventId').value;
-          state.events = state.events.filter(item => item.id !== id);
-          saveData();
-          closeEventModal();
-          renderAll();
-          showToast('予定を削除しました');
-        });
-
-        // インボックス追加
-        document.getElementById('inboxForm').addEventListener('submit', (e) => {
-          e.preventDefault();
-          const titleInput = document.getElementById('inboxTitle');
-          const title = titleInput.value.trim();
-          if (!title) return;
-          const duration = Number(document.getElementById('inboxDuration').value) || 60;
-          const category = document.getElementById('inboxCategory').value || 'focus';
-          state.inbox.unshift({ id: generateId(), title, duration, category });
-          titleInput.value = '';
-          saveData();
-          renderInbox();
-          lucide.createIcons();
-        });
-
-        // 前日の予定をコピー
-        document.getElementById('copyPrevDayBtn').addEventListener('click', () => {
-          const prevDate = addDays(state.currentDate, -1);
-          const prevEvents = state.events.filter(e => e.date === prevDate);
-          if (prevEvents.length === 0) {
-            showToast('前日にコピーできる予定がありません', 'error');
-            return;
-          }
-          openConfirmModal(
-            '前日の予定をコピー',
-            `${prevDate} の予定（${prevEvents.length}件）を ${state.currentDate} にコピーしますか？`,
-            () => {
-              prevEvents.forEach(ev => {
-                state.events.push({
-                  ...ev,
-                  id: generateId(),
-                  date: state.currentDate,
-                  completed: false,
-                });
-              });
-              saveData();
-              renderAll();
-              showToast('前日の予定をコピーしました', 'success');
-            }
-          );
-        });
-
-        // テンプレート保存モーダル
-        const tplModal = document.getElementById('templateModal');
-        document.getElementById('saveTemplateBtn').addEventListener('click', () => {
-          const dayEvents = state.events.filter(e => e.date === state.currentDate);
-          if (dayEvents.length === 0) {
-            showToast('保存する予定がありません', 'error');
-            return;
-          }
-          document.getElementById('templateNameInput').value = '';
-          tplModal.classList.remove('hidden');
-          tplModal.classList.add('flex');
-          setTimeout(() => document.getElementById('templateNameInput').focus(), 50);
-        });
-        const closeTplModal = () => {
-          tplModal.classList.add('hidden');
-          tplModal.classList.remove('flex');
-        };
-        document.getElementById('closeTemplateModalBtn').addEventListener('click', closeTplModal);
-        document.getElementById('cancelTemplateModalBtn').addEventListener('click', closeTplModal);
-        document.getElementById('templateForm').addEventListener('submit', (e) => {
-          e.preventDefault();
-          const name = document.getElementById('templateNameInput').value.trim();
-          if (!name) return;
-          const dayEvents = state.events.filter(ev => ev.date === state.currentDate);
-          state.templates.push({
-            id: generateId(),
-            name,
-            items: dayEvents.map(({ startMin, endMin, title, category, memo }) => ({
-              startMin, endMin, title, category, memo
-            })),
-          });
-          saveData();
-          closeTplModal();
-          renderTemplates();
-          lucide.createIcons();
-          showToast(`テンプレート「${name}」を保存しました`, 'success');
-        });
-
-        // この日の予定をクリア
-        document.getElementById('clearDayBtn').addEventListener('click', () => {
-          const count = state.events.filter(e => e.date === state.currentDate).length;
-          if (count === 0) {
-            showToast('この日に予定はありません');
-            return;
-          }
-          openConfirmModal(
-            'この日の予定をすべてクリア',
-            `${state.currentDate} の予定（${count}件）をすべて削除します。よろしいですか？`,
-            () => {
-              state.events = state.events.filter(e => e.date !== state.currentDate);
-              saveData();
-              renderAll();
-              showToast('この日の予定をクリアしました');
-            }
-          );
-        });
-
-        // データ管理モーダル
-        const dataModal = document.getElementById('dataModal');
-        document.getElementById('dataModalBtn').addEventListener('click', () => {
-          dataModal.classList.remove('hidden');
-          dataModal.classList.add('flex');
-        });
-        document.getElementById('closeDataModalBtn').addEventListener('click', () => {
-          dataModal.classList.add('hidden');
-          dataModal.classList.remove('flex');
-        });
-
-        document.getElementById('exportJsonBtn').addEventListener('click', () => {
-          const payload = JSON.stringify({ events: state.events, inbox: state.inbox, templates: state.templates }, null, 2);
-          const blob = new Blob([payload], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `vertical_planner_${formatDate(new Date())}.json`;
-          a.click();
-          URL.revokeObjectURL(url);
-          showToast('JSONファイルをダウンロードしました', 'success');
-        });
-
-        document.getElementById('importJsonInput').addEventListener('change', (e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            try {
-              const parsed = JSON.parse(ev.target.result);
-              if (!Array.isArray(parsed.events)) throw new Error('Invalid format');
-              state.events = parsed.events;
-              state.inbox = Array.isArray(parsed.inbox) ? parsed.inbox : [];
-              state.templates = Array.isArray(parsed.templates) ? parsed.templates : [];
-              saveData();
-              renderAll();
-              dataModal.classList.add('hidden');
-              dataModal.classList.remove('flex');
-              showToast('データを復元しました', 'success');
-            } catch (err) {
-              showToast('ファイルの形式が正しくありません', 'error');
-            }
-          };
-          reader.readAsText(file);
-          e.target.value = '';
-        });
-
-        // 確認モーダルボタン
-        document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirmModal);
-        document.getElementById('confirmOkBtn').addEventListener('click', () => {
-          const cb = state.confirmCallback;
-          closeConfirmModal();
-          if (cb) cb();
-        });
-      }
-
-      // ==========================================
-      // 10. 初期化
-      // ==========================================
-      function init() {
-        populateCategoryControls();
-        loadData();
-        initTimelineInteractions();
-        initEventListeners();
-        renderAll();
-
-        // 起動時に朝6:30付近へスムーズスクロール
-        const scrollEl = document.getElementById('timelineScrollContainer');
-        if (scrollEl && state.startHour === 0) {
-          scrollEl.scrollTop = 6 * HOUR_HEIGHT;
         }
-
-        // 現在時刻ラインを1分ごとに更新
-        setInterval(updateCurrentTimeLine, 60000);
+        saveData();
+        renderTimeline();
+        appEl.classList.remove('sidebar-open');
+        showToast(`「${tpl.name}」を適用しました`);
       }
 
-      window.addEventListener('DOMContentLoaded', init);
+      // Settings Modal
+      const setStartH = $('setStartH');
+      const setEndH = $('setEndH');
+      for (let h = 0; h <= 23; h++) {
+        const o1 = document.createElement('option');
+        o1.value = h;
+        o1.textContent = `${String(h).padStart(2, '0')}:00`;
+        setStartH.appendChild(o1);
+      }
+      for (let h = 1; h <= 24; h++) {
+        const o2 = document.createElement('option');
+        o2.value = h;
+        o2.textContent = `${String(h).padStart(2, '0')}:00`;
+        setEndH.appendChild(o2);
+      }
+
+      $('settingsBtn').addEventListener('click', () => {
+        const s = state.settings;
+        $('setCreateWidth').value = String(s.createWidth);
+        $('setSwapSides').value = s.swapSides ? '1' : '0';
+        $('setHourH').value = String(s.hourHeight);
+        $('setStartH').value = String(s.startHour);
+        $('setEndH').value = String(s.endHour);
+        $('settingsModal').classList.add('open');
+      });
+
+      $('setCloseBtn').addEventListener('click', () => $('settingsModal').classList.remove('open'));
+      $('settingsModal').addEventListener('click', (e) => {
+        if (e.target === $('settingsModal')) $('settingsModal').classList.remove('open');
+      });
+
+      $('setApplyBtn').addEventListener('click', () => {
+        const sh = Number($('setStartH').value);
+        const eh = Number($('setEndH').value);
+        if (eh <= sh) {
+          showToast('終了時刻は開始時刻より後にしてください');
+          return;
+        }
+        state.settings = {
+          createWidth: Number($('setCreateWidth').value),
+          swapSides: $('setSwapSides').value === '1',
+          hourHeight: Number($('setHourH').value),
+          startHour: sh,
+          endHour: eh
+        };
+        saveData();
+        $('settingsModal').classList.remove('open');
+        renderTimeline();
+        showToast('設定を反映しました');
+      });
+
+      // Backup
+      $('exportBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `vertical-planner-backup-${toDateKey(new Date())}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      $('importBtn').addEventListener('click', () => $('importFile').click());
+      $('importFile').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (Array.isArray(parsed.events)) {
+              state = Object.assign(defaultData(), parsed);
+              saveData();
+              renderTimeline();
+              showToast('データを読み込みました');
+            } else {
+              showToast('ファイル形式が合いません');
+            }
+          } catch (err) {
+            showToast('読み込みに失敗しました');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      // Navigation & Controls
+      $('prevBtn').addEventListener('click', () => {
+        currentDate = addDays(currentDate, viewMode === 'day' ? -1 : -7);
+        renderTimeline();
+      });
+      $('nextBtn').addEventListener('click', () => {
+        currentDate = addDays(currentDate, viewMode === 'day' ? 1 : 7);
+        renderTimeline();
+      });
+      $('todayBtn').addEventListener('click', () => {
+        currentDate = toDateKey(new Date());
+        renderTimeline();
+        scrollToDefaultHour();
+      });
+      $('modeDayBtn').addEventListener('click', () => {
+        viewMode = 'day';
+        renderTimeline();
+      });
+      $('modeWeekBtn').addEventListener('click', () => {
+        viewMode = 'week';
+        renderTimeline();
+      });
+      $('toggleSidebarBtn').addEventListener('click', () => appEl.classList.toggle('sidebar-open'));
+      $('closeSidebarBtn').addEventListener('click', () => appEl.classList.remove('sidebar-open'));
+      $('sidebarBackdrop').addEventListener('click', () => appEl.classList.remove('sidebar-open'));
+      $('fabAddBtn').addEventListener('click', () => {
+        const now = new Date();
+        const sMin = clamp(Math.ceil((now.getHours() * 60 + now.getMinutes()) / 15) * 15, state.settings.startHour * 60, state.settings.endHour * 60 - 60);
+        openEventModal({ date: currentDate, start: sMin, end: sMin + 60 });
+      });
+
+      function scrollToDefaultHour() {
+        const targetH = Math.max(state.settings.startHour, 7);
+        timelineScroll.scrollTop = (targetH - state.settings.startHour) * state.settings.hourHeight - 16;
+      }
+
+      // Init
+      renderTimeline();
+      requestAnimationFrame(scrollToDefaultHour);
     })();
   </script>
 </body>
